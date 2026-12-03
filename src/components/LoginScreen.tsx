@@ -297,7 +297,7 @@ export function LoginScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-[#EDF5FF] to-[#E5F0FF] flex flex-col lg:flex-row">
       {/* Left Institutional Panel (Desktop) */}
       <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative bg-[#0B1F3A] text-white flex-col justify-between overflow-hidden">
         {!campusFailed && (
@@ -318,10 +318,10 @@ export function LoginScreen() {
               alt="Chenab Attend crest"
               referrerPolicy="no-referrer"
               onError={() => setCrestFailed(true)}
-              className="w-12 h-12 rounded-lg object-cover bg-white p-1 shrink-0"
+              className="w-12 h-12 rounded-xl object-cover bg-white p-1 shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-lg">
+            <div className="w-12 h-12 rounded-xl bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-lg">
               CA
             </div>
           )}
@@ -357,30 +357,30 @@ export function LoginScreen() {
       </div>
 
       {/* Right Authentication Panel */}
-      <div className="flex-1 flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14 xl:px-20 bg-white lg:bg-slate-50">
+      <div className="flex-1 flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14 xl:px-20 bg-gradient-to-b from-[#F4F9FF] via-[#EDF5FF] to-[#E5F0FF]">
         <div className="w-full max-w-md mx-auto">
           {/* Mobile/Tablet Brand Lockup */}
-          <div className="flex lg:hidden items-center gap-3 mb-8">
+          <div className="flex lg:hidden items-center gap-3 mb-7">
             {!crestFailed ? (
               <img
                 src={CREST_SRC}
                 alt="Chenab Attend crest"
                 referrerPolicy="no-referrer"
                 onError={() => setCrestFailed(true)}
-                className="w-11 h-11 rounded-lg object-cover border border-slate-200 bg-white p-0.5 shrink-0"
+                className="w-11 h-11 rounded-xl object-cover border border-[#D6E8FF] bg-white p-0.5 shrink-0 shadow-xs"
               />
             ) : (
-              <div className="w-11 h-11 rounded-lg bg-[#0B1F3A] text-white flex items-center justify-center font-bold">
+              <div className="w-11 h-11 rounded-xl bg-[#0369A1] text-white flex items-center justify-center font-bold shadow-xs">
                 CA
               </div>
             )}
             <div>
-              <div className="text-xl font-bold text-[#0B1F3A]">Chenab Attend</div>
-              <div className="text-xs text-slate-500">School Attendance Management</div>
+              <div className="text-xl font-bold font-display text-[#0F172A]">Chenab Attend</div>
+              <div className="text-xs text-[#64748B]">School Attendance Management</div>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+          <div className="bg-white border border-[#D6E8FF] rounded-[22px] shadow-card-blue p-6 sm:p-8">
             {pendingApproval && firebaseUser ? (
               <div className="space-y-4">
                 <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
@@ -509,7 +509,7 @@ export function LoginScreen() {
               <>
                 {/* Segmented Toggle: Sign In vs Teacher Register */}
                 {mode !== 'reset' && (
-                  <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-6">
+                  <div className="grid grid-cols-2 gap-1 p-1 bg-[#EFF6FF] border border-[#D6E8FF] rounded-xl mb-6">
                     <button
                       type="button"
                       onClick={() => {
@@ -520,10 +520,10 @@ export function LoginScreen() {
                         setEmailProviderDisabled(false);
                       }}
                       className={cn(
-                        'py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer',
+                        'py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer',
                         mode === 'login'
-                          ? 'bg-white text-[#0B1F3A] shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white text-[#0369A1] shadow-xs'
+                          : 'text-[#64748B] hover:text-[#0F172A]'
                       )}
                     >
                       Staff Sign In
@@ -538,10 +538,10 @@ export function LoginScreen() {
                         setEmailProviderDisabled(false);
                       }}
                       className={cn(
-                        'py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer',
+                        'py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer',
                         mode === 'register'
-                          ? 'bg-white text-[#0B1F3A] shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white text-[#0369A1] shadow-xs'
+                          : 'text-[#64748B] hover:text-[#0F172A]'
                       )}
                     >
                       Teacher Register
