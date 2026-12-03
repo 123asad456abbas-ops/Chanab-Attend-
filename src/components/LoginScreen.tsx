@@ -4,10 +4,13 @@ import {
   ArrowRight,
   BadgeCheck,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
+  Copy,
+  ExternalLink,
   KeyRound,
   Lock,
   LogOut,
@@ -53,20 +56,51 @@ export function LoginScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [unauthorizedHost, setUnauthorizedHost] = useState<string | null>(null);
+  const [copiedHost, setCopiedHost] = useState(false);
   const [showSetupHelp, setShowSetupHelp] = useState(!isFirebaseConfigured);
   const [crestFailed, setCrestFailed] = useState(false);
   const [campusFailed, setCampusFailed] = useState(false);
 
+  const handleCopyHost = async (host: string) => {
+    try {
+      await navigator.clipboard.writeText(host);
+      setCopiedHost(true);
+      setTimeout(() => setCopiedHost(false), 2000);
+    } catch {
+      // Clipboard blocked in restricted context; user can copy from displayed badge
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
+    setUnauthorizedHost(null);
     setSubmitting(true);
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
       const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      if (msg.includes('popup-closed-by-user')) {
+
+      if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'your-deployed-domain';
+        setUnauthorizedHost(host);
+        setErrorMsg(
+          `Domain "${host}" is not authorized in Firebase Authentication yet. Add this domain to Firebase Console -> Authentication -> Settings -> Authorized domains.`
+        );
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        msg.includes('popup-closed-by-user') ||
+        code === 'auth/cancelled-popup-request'
+      ) {
         setErrorMsg('Sign-in window was closed before completing login.');
+      } else if (code === 'auth/popup-blocked' || msg.includes('auth/popup-blocked')) {
+        setErrorMsg('Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.');
       } else {
         setErrorMsg(msg);
       }
@@ -438,12 +472,58 @@ export function LoginScreen() {
                 </div>
 
                 {errorMsg && (
-                  <div className="mb-4">
+                  <div className="mb-4 space-y-2.5">
                     <StatusNotice
                       type="error"
                       message={errorMsg}
-                      onDismiss={() => setErrorMsg(null)}
+                      onDismiss={() => {
+                        setErrorMsg(null);
+                        setUnauthorizedHost(null);
+                      }}
                     />
+                    {unauthorizedHost && (
+                      <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-950 space-y-2.5">
+                        <div className="font-semibold">
+                          How to enable Google Sign-In on this Vercel / live domain:
+                        </div>
+                        <div className="flex items-center justify-between gap-2 bg-white border border-amber-200 rounded-md px-2.5 py-1.5">
+                          <span className="font-mono font-semibold text-slate-900 truncate">
+                            {unauthorizedHost}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyHost(unauthorizedHost)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded shrink-0 cursor-pointer"
+                          >
+                            {copiedHost ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-600" />
+                                <span className="text-emerald-700">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                <span>Copy Domain</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <ol className="list-decimal list-inside space-y-1 text-amber-900">
+                          <li>Open Firebase Authentication Settings below.</li>
+                          <li>Go to <span className="font-semibold">Authorized domains</span> → <span className="font-semibold">Add domain</span>.</li>
+                          <li>Paste <span className="font-mono font-semibold">{unauthorizedHost}</span> and save, then refresh this page.</li>
+                        </ol>
+                        <a
+                          href={`https://console.firebase.google.com/project/${firebaseProjectInfo.projectId}/authentication/settings`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0B1F3A] text-white text-xs font-semibold rounded-md hover:bg-[#132E53]"
+                        >
+                          <span>Open Firebase Authorized Domains</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
 
