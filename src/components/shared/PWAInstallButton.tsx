@@ -53,11 +53,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/pwa-192x192.png"
-              alt="SmartAttend App Icon"
+              alt="Chanab Attend App Icon"
               className="w-10 h-10 rounded-xl border border-[#D6E8FF] shrink-0 object-cover"
             />
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#0F172A] truncate">Install SmartAttend</div>
+              <div className="text-sm font-bold text-[#0F172A] truncate">Install Chanab Attend</div>
               <div className="text-xs text-[#64748B] truncate">
                 {isIOS ? 'Add to your iPhone Home Screen' : 'Open as a standalone mobile app'}
               </div>
@@ -84,7 +84,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           )}
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{installing ? 'Installing...' : 'Install SmartAttend'}</span>
+          <span>{installing ? 'Installing...' : 'Install Chanab Attend'}</span>
         </button>
       ) : (
         <button
@@ -95,7 +95,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#0369A1] text-white rounded-xl hover:bg-[#075985] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 shadow-xs',
             className
           )}
-          title="Install SmartAttend App"
+          title="Install Chanab Attend App"
         >
           <Download className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">
@@ -118,12 +118,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <div className="flex items-center gap-3">
                 <img
                   src="/pwa-192x192.png"
-                  alt="SmartAttend"
+                  alt="Chanab Attend"
                   className="w-11 h-11 rounded-xl border border-[#D6E8FF] shrink-0"
                 />
                 <div>
                   <h3 id="ios-install-title" className="text-base font-bold text-[#0F172A]">
-                    Install SmartAttend
+                    Install Chanab Attend
                   </h3>
                   <p className="text-xs text-[#64748B]">Add to iPhone / iPad Home Screen</p>
                 </div>
@@ -141,7 +141,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             {isIOSNonSafari && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
                 You appear to be using another iOS browser. Open this link in{' '}
-                <strong>Safari</strong> first to install SmartAttend to your Home Screen.
+                <strong>Safari</strong> first to install Chanab Attend to your Home Screen.
               </div>
             )}
 
@@ -177,7 +177,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <div className="leading-snug">
                   Tap <strong>Add</strong> in the top-right corner to launch{' '}
                   <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
-                    SmartAttend <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
+                    Chanab Attend <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
                   </span>{' '}
                   in full-screen app mode.
                 </div>

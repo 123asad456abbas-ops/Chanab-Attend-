@@ -212,7 +212,7 @@ export function ManageStudents({
 
   const handleDownloadTemplate = () => {
     downloadCSV(
-      'Chenab_Attend_Student_Import_Template.csv',
+      'Chanab_Attend_Student_Import_Template.csv',
       ['Full Name', 'Roll Number', 'Class', 'Section', 'Father Name', 'Student ID', 'Enrollment Date'],
       [
         ['Muhammad Ali', '101', '9th Class', 'A', 'Ahmed Khan', 'STD-901', todayStr],

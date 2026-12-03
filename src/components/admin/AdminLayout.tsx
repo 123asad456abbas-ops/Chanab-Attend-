@@ -48,7 +48,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-const CREST_SRC = '/src/assets/images/chenab_school_crest_1796062328065.jpg';
+const CREST_SRC = '/chanab-logo.jpg';
 
 export function AdminLayout({
   activeTab,
@@ -157,18 +157,17 @@ export function AdminLayout({
             {!crestFailed ? (
               <img
                 src={CREST_SRC}
-                alt="Chenab Attend"
-                referrerPolicy="no-referrer"
+                alt="Chanab Attend"
                 onError={() => setCrestFailed(true)}
-                className="w-8 h-8 rounded-lg bg-white p-0.5 object-cover shrink-0"
+                className="w-9 h-9 rounded-lg bg-white p-0.5 object-contain shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-xs shrink-0">
                 CA
               </div>
             )}
             <span className="font-bold text-base tracking-tight whitespace-nowrap truncate">
-              Chenab Attend
+              Chanab Attend
             </span>
           </div>
           <button

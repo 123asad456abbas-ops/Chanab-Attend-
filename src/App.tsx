@@ -62,7 +62,7 @@ function PortalRouter() {
     return (
       <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-[#EDF5FF] to-[#E5F0FF] flex flex-col items-center justify-center p-6">
         <div className="w-8 h-8 border-2 border-[#0369A1] border-t-transparent rounded-full animate-spin mb-3" />
-        <div className="text-sm font-medium text-[#0369A1]">Loading SmartAttend...</div>
+        <div className="text-sm font-medium text-[#0369A1]">Loading Chanab Attend...</div>
       </div>
     );
   }

@@ -39,7 +39,7 @@ export function TeacherProfile({ data }: { data: SchoolDataState }) {
       <div>
         <h1 className="text-xl font-bold text-slate-900">Faculty Profile</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Your verified Chenab Attend staff details and assigned teaching sections.
+          Your verified Chanab Attend staff details and assigned teaching sections.
         </p>
       </div>
 

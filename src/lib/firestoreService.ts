@@ -104,7 +104,7 @@ export async function ensureSchoolDefaults(): Promise<void> {
     if (!settingsSnap.exists()) {
       batch.set(settingsRef, {
         id: 'school',
-        schoolName: 'Chenab Attend',
+        schoolName: 'Chanab Attend',
         timezone: 'Asia/Karachi',
         weeklyClosedDays: [0],
         allowTeacherCorrection: true,

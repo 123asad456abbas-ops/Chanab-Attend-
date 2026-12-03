@@ -31,7 +31,7 @@ import { cn } from '../lib/utils';
 import { PWAInstallButton } from './shared/PWAInstallButton';
 import { StatusNotice } from './shared/UiPrimitives';
 
-const CREST_SRC = '/src/assets/images/chenab_school_crest_1796062328065.jpg';
+const CREST_SRC = '/chanab-logo.jpg';
 const CAMPUS_SRC = '/src/assets/images/chenab_campus_architecture_1796062328731.jpg';
 
 export function LoginScreen() {
@@ -303,7 +303,7 @@ export function LoginScreen() {
         {!campusFailed && (
           <img
             src={CAMPUS_SRC}
-            alt="Chenab Attend school campus courtyard"
+            alt="Chanab Attend school campus courtyard"
             referrerPolicy="no-referrer"
             onError={() => setCampusFailed(true)}
             className="absolute inset-0 w-full h-full object-cover opacity-35"
@@ -315,18 +315,17 @@ export function LoginScreen() {
           {!crestFailed ? (
             <img
               src={CREST_SRC}
-              alt="Chenab Attend crest"
-              referrerPolicy="no-referrer"
+              alt="Chanab Attend logo"
               onError={() => setCrestFailed(true)}
-              className="w-12 h-12 rounded-xl object-cover bg-white p-1 shrink-0"
+              className="w-14 h-14 rounded-2xl object-contain bg-white p-1 shrink-0 shadow-md"
             />
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-lg">
+            <div className="w-14 h-14 rounded-2xl bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-lg">
               CA
             </div>
           )}
           <div>
-            <div className="text-xl font-bold tracking-tight">Chenab Attend</div>
+            <div className="text-xl font-bold tracking-tight">Chanab Attend</div>
             <div className="text-xs text-slate-300">School Attendance Management Portal</div>
           </div>
         </div>
@@ -364,18 +363,17 @@ export function LoginScreen() {
             {!crestFailed ? (
               <img
                 src={CREST_SRC}
-                alt="Chenab Attend crest"
-                referrerPolicy="no-referrer"
+                alt="Chanab Attend logo"
                 onError={() => setCrestFailed(true)}
-                className="w-11 h-11 rounded-xl object-cover border border-[#D6E8FF] bg-white p-0.5 shrink-0 shadow-xs"
+                className="w-12 h-12 rounded-xl object-contain border border-[#D6E8FF] bg-white p-0.5 shrink-0 shadow-xs"
               />
             ) : (
-              <div className="w-11 h-11 rounded-xl bg-[#0369A1] text-white flex items-center justify-center font-bold shadow-xs">
+              <div className="w-12 h-12 rounded-xl bg-[#0369A1] text-white flex items-center justify-center font-bold shadow-xs">
                 CA
               </div>
             )}
             <div>
-              <div className="text-xl font-bold font-display text-[#0F172A]">Chenab Attend</div>
+              <div className="text-xl font-bold font-display text-[#0F172A]">Chanab Attend</div>
               <div className="text-xs text-[#64748B]">School Attendance Management</div>
             </div>
           </div>
@@ -782,7 +780,7 @@ export function LoginScreen() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="staff@chenab.com"
+                        placeholder="staff@chanab.com"
                         autoComplete="email"
                         className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
                       />

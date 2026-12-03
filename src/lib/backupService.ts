@@ -270,7 +270,7 @@ export async function verifyBackupIntegrity(
 
 export function downloadBackupFile(backup: DatabaseBackup): void {
   const envelope = {
-    format: 'chenab-attend-verified-backup-v1',
+    format: 'chanab-attend-verified-backup-v1',
     id: backup.id,
     backupDate: backup.backupDate,
     checksumSha256: backup.checksumSha256,
@@ -283,7 +283,7 @@ export function downloadBackupFile(backup: DatabaseBackup): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `Chenab_Attend_Backup_${backup.backupDate}_${backup.id}.json`;
+  link.download = `Chanab_Attend_Backup_${backup.backupDate}_${backup.id}.json`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

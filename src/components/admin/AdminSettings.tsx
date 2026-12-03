@@ -46,7 +46,7 @@ export function AdminSettings({ data }: { data: SchoolDataState }) {
     try {
       await saveSchoolSettings(
         {
-          schoolName: schoolName.trim() || 'Chenab Attend',
+          schoolName: schoolName.trim() || 'Chanab Attend',
           timezone,
           academicYear: academicYear.trim() || '2026-2027',
           minAttendanceThreshold: Number(minThreshold),

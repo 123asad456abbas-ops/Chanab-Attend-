@@ -302,11 +302,12 @@ export function SecurityCenter({ data }: { data: SchoolDataState }) {
         payload?: unknown;
       };
       if (
-        parsed.format !== 'chenab-attend-verified-backup-v1' ||
+        (parsed.format !== 'chanab-attend-verified-backup-v1' &&
+          parsed.format !== 'chenab-attend-verified-backup-v1') ||
         !parsed.payload ||
         !parsed.checksumSha256
       ) {
-        setNotice({ type: 'error', text: 'Invalid Chenab Attend backup file format.' });
+        setNotice({ type: 'error', text: 'Invalid Chanab Attend backup file format.' });
         return;
       }
       const payloadJson = JSON.stringify(parsed.payload);

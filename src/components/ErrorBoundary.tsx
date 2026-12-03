@@ -48,7 +48,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B1F3A] text-white text-sm font-medium rounded-lg hover:bg-[#132E53] transition-colors"
             >
               <RefreshCw className="w-4 h-4" />
-              Reload Chenab Attend
+              Reload Chanab Attend
             </button>
           </div>
         </div>

@@ -159,7 +159,7 @@ export function MonthlyReports({ data }: { data: SchoolDataState }) {
         recordCount: reports.length,
       });
       downloadCSV(
-        `Chenab_Attend_Monthly_${MONTHS[month - 1]}_${year}.csv`,
+        `Chanab_Attend_Monthly_${MONTHS[month - 1]}_${year}.csv`,
         [
           'Roll Number',
           'Student Name',

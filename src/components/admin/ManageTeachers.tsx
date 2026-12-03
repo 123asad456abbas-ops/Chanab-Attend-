@@ -414,7 +414,7 @@ export function ManageTeachers({
   const portalUrl = typeof window !== 'undefined' ? window.location.origin : '';
 
   const buildEmailContent = (info: TeacherSignInShareInfo) => {
-    const subjectLine = `Chenab Attend - Your Teacher Portal Sign-In Details (${info.employeeId})`;
+    const subjectLine = `Chanab Attend - Your Teacher Portal Sign-In Details (${info.employeeId})`;
     const classesText =
       info.assignedSections.length > 0
         ? info.assignedSections.join(', ')
@@ -423,7 +423,7 @@ export function ManageTeachers({
     const lines = [
       `Assalam-o-Alaikum ${info.name},`,
       '',
-      `Your teacher account on Chenab Attend (School Attendance Portal) is ready.`,
+      `Your teacher account on Chanab Attend (School Attendance Portal) is ready.`,
       '',
       `PORTAL SIGN-IN DETAILS:`,
       `- Portal Link: ${portalUrl}`,
@@ -446,7 +446,7 @@ export function ManageTeachers({
       `Option 2 (Email & Password): Open ${portalUrl}, enter ${info.email} and your password, and click "Sign In with Email".`,
       '',
       `Regards,`,
-      `School Administration — Chenab Attend`,
+      `School Administration — Chanab Attend`,
     ];
 
     const bodyText = lines.join('\n');

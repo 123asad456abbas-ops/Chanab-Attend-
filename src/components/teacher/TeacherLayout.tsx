@@ -31,7 +31,7 @@ const NAV_ITEMS: { id: TeacherTab; label: string; icon: React.ComponentType<{ cl
   { id: 'profile', label: 'Profile', icon: UserCircle },
 ];
 
-const CREST_SRC = '/src/assets/images/chenab_school_crest_1796062328065.jpg';
+const CREST_SRC = '/chanab-logo.jpg';
 
 export function TeacherLayout({
   activeTab,
@@ -79,19 +79,18 @@ export function TeacherLayout({
             {!crestFailed ? (
               <img
                 src={CREST_SRC}
-                alt="Chenab Attend"
-                referrerPolicy="no-referrer"
+                alt="Chanab Attend"
                 onError={() => setCrestFailed(true)}
-                className="w-8 h-8 rounded-lg bg-white p-0.5 object-cover shrink-0"
+                className="w-9 h-9 rounded-lg bg-white p-0.5 object-contain shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-xs shrink-0">
                 CA
               </div>
             )}
             <div className="min-w-0">
               <div className="font-bold text-base tracking-tight whitespace-nowrap truncate">
-                Chenab Attend
+                Chanab Attend
               </div>
               <div className="text-[11px] text-slate-300 truncate">Teacher Portal</div>
             </div>

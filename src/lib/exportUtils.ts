@@ -96,7 +96,7 @@ export function exportMonthlyReportPDF(params: {
     },
   });
 
-  doc.save(`Chenab_Attend_Report_${params.monthLabel}_${params.year}.pdf`);
+  doc.save(`Chanab_Attend_Report_${params.monthLabel}_${params.year}.pdf`);
 }
 
 export function exportAbsenceRankingCSV(
@@ -105,7 +105,7 @@ export function exportAbsenceRankingCSV(
   rankings: AbsenceRankEntry[]
 ): void {
   downloadCSV(
-    `Chenab_Attend_Absence_Ranking_${monthLabel}_${year}.csv`,
+    `Chanab_Attend_Absence_Ranking_${monthLabel}_${year}.csv`,
     ['Rank', 'Roll Number', 'Student Name', 'Class', 'Section', 'Absent Days', 'Leave Days', 'Present Days', 'Attendance %'],
     rankings.map((r) => [
       r.rank,
