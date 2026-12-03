@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Search,
   Settings,
+  ShieldAlert,
   UserCheck,
   Users,
   WifiOff,
@@ -25,6 +26,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SchoolDataState } from '../../hooks/useSchoolData';
 import { cn, getTimeInTimezone } from '../../lib/utils';
 import { AdminTab } from '../../types';
+import { PWAInstallButton } from '../shared/PWAInstallButton';
 
 export type { AdminTab };
 
@@ -42,6 +44,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'messages', label: 'Teacher Messages', icon: MessageSquare },
   { id: 'reports', label: 'Monthly Reports', icon: FileBarChart2 },
   { id: 'ranking', label: 'Absence Ranking', icon: Award },
+  { id: 'security', label: 'Security & Backups', icon: ShieldAlert },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -60,7 +63,7 @@ export function AdminLayout({
   onQuickSearchSelect: (target: { tab: AdminTab; query?: string }) => void;
   children: React.ReactNode;
 }) {
-  const { account, signOut, isOffline } = useAuth();
+  const { account, signOut, isOffline, sessionWarningSeconds, keepSessionAlive } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -182,7 +185,12 @@ export function AdminLayout({
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
-            const showPendingBadge = item.id === 'teachers' && data.pendingTeachersCount > 0;
+            const badgeCount =
+              item.id === 'teachers'
+                ? data.pendingTeachersCount
+                : item.id === 'security'
+                ? data.securityAlertsCount
+                : 0;
             return (
               <button
                 key={item.id}
@@ -199,14 +207,14 @@ export function AdminLayout({
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </span>
-                {showPendingBadge && (
+                {badgeCount > 0 && (
                   <span
                     className={cn(
                       'text-[11px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded',
                       isActive ? 'bg-amber-100 text-amber-900' : 'bg-amber-400 text-slate-950'
                     )}
                   >
-                    {data.pendingTeachersCount}
+                    {badgeCount}
                   </span>
                 )}
               </button>
@@ -217,6 +225,7 @@ export function AdminLayout({
         <div className="p-4 border-t border-white/10 text-xs text-slate-300 space-y-2 shrink-0">
           <div className="truncate font-medium text-white">{account?.displayName}</div>
           <div className="truncate text-slate-400">Administrator · {data.settings.academicYear}</div>
+          <PWAInstallButton variant="drawer" className="mt-2" />
           <button
             type="button"
             onClick={signOut}
@@ -288,11 +297,12 @@ export function AdminLayout({
             )}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div className="hidden xl:flex items-center gap-2 text-xs text-slate-600 font-mono tabular-nums">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
               <span>{nowInfo.dateStr}</span>
             </div>
+            <PWAInstallButton variant="header" />
             <button
               type="button"
               onClick={signOut}
@@ -313,9 +323,64 @@ export function AdminLayout({
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        {sessionWarningSeconds !== null && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-amber-950">
+            <span>
+              For security, your inactive session will automatically sign out in {sessionWarningSeconds}s.
+            </span>
+            <button
+              type="button"
+              onClick={keepSessionAlive}
+              className="px-3 py-1 bg-[#0B1F3A] text-white font-semibold rounded-md hover:bg-[#132E53] shrink-0 cursor-pointer"
+            >
+              Stay Signed In
+            </button>
+          </div>
+        )}
+
+        <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
+
+        {/* Mobile Standalone Bottom Navigation */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1"
+        >
+          {(
+            [
+              { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+              { id: 'students', label: 'Students', icon: GraduationCap },
+              { id: 'attendance', label: 'Attendance', icon: ClipboardList },
+              { id: 'security', label: 'Security', icon: ShieldAlert },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={cn(
+                  'min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer',
+                  active ? 'text-[#0B1F3A] font-bold bg-slate-100' : 'text-slate-500 hover:text-slate-900'
+                )}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="truncate max-w-full px-0.5">{item.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+          >
+            <Menu className="w-4 h-4" />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   );

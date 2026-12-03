@@ -107,9 +107,20 @@ export async function ensureSchoolDefaults(): Promise<void> {
         schoolName: 'Chenab Attend',
         timezone: 'Asia/Karachi',
         weeklyClosedDays: [0],
-        allowTeacherCorrection: false,
+        allowTeacherCorrection: true,
+        lockSavedAttendance: false,
         minAttendanceThreshold: 75,
         academicYear: '2026-2027',
+        updatedAt: serverTimestamp(),
+      });
+      hasWrites = true;
+    } else if (
+      !('lockSavedAttendance' in settingsSnap.data()) &&
+      settingsSnap.data()?.allowTeacherCorrection === false
+    ) {
+      batch.update(settingsRef, {
+        allowTeacherCorrection: true,
+        lockSavedAttendance: false,
         updatedAt: serverTimestamp(),
       });
       hasWrites = true;
@@ -1637,6 +1648,7 @@ export async function saveSchoolSettings(
       timezone: sanitizeField(settings.timezone, 80),
       weeklyClosedDays: settings.weeklyClosedDays.slice(0, 7),
       allowTeacherCorrection: settings.allowTeacherCorrection,
+      lockSavedAttendance: Boolean(settings.lockSavedAttendance),
       minAttendanceThreshold: Number(settings.minAttendanceThreshold),
       academicYear: sanitizeField(settings.academicYear, 30),
       updatedAt: serverTimestamp(),

@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Award, Download } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { SchoolDataState } from '../../hooks/useSchoolData';
 import { exportAbsenceRankingCSV } from '../../lib/exportUtils';
+import { guardAndLogExport } from '../../lib/securityService';
 import { cn, getTimeInTimezone, getWorkingDaysInMonth } from '../../lib/utils';
 import { AbsenceRankEntry } from '../../types';
+import { StatusNotice } from '../shared/UiPrimitives';
 
 const MONTHS = [
   'January',
@@ -21,6 +24,7 @@ const MONTHS = [
 ];
 
 export function AbsenceRanking({ data }: { data: SchoolDataState }) {
+  const { account } = useAuth();
   const nowInfo = getTimeInTimezone(data.settings.timezone);
   const [curY, curM] = nowInfo.dateStr.split('-').map((n) => parseInt(n, 10));
 
@@ -28,6 +32,7 @@ export function AbsenceRanking({ data }: { data: SchoolDataState }) {
   const [month, setMonth] = useState(curM);
   const [classId, setClassId] = useState('all');
   const [sectionId, setSectionId] = useState('all');
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
 
@@ -102,6 +107,22 @@ export function AbsenceRanking({ data }: { data: SchoolDataState }) {
     return computed.map((item, idx) => ({ ...item, rank: idx + 1 }));
   }, [data.students, data.attendance, data.classes, data.sections, workingDays, monthPrefix, classId, sectionId]);
 
+  const handleExport = () => {
+    setExportError(null);
+    try {
+      guardAndLogExport({
+        actor: account
+          ? { uid: account.uid, email: account.email, name: account.displayName, role: account.role }
+          : null,
+        exportType: `Absence Ranking CSV (${MONTHS[month - 1]} ${year})`,
+        recordCount: rankings.length,
+      });
+      exportAbsenceRankingCSV(MONTHS[month - 1], year, rankings);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Export blocked by security policy.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -113,7 +134,7 @@ export function AbsenceRanking({ data }: { data: SchoolDataState }) {
         </div>
         <button
           type="button"
-          onClick={() => exportAbsenceRankingCSV(MONTHS[month - 1], year, rankings)}
+          onClick={handleExport}
           disabled={rankings.length === 0}
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B1F3A] text-white text-sm font-medium rounded-lg hover:bg-[#132E53] disabled:opacity-50 whitespace-nowrap self-start sm:self-center"
         >
@@ -121,6 +142,14 @@ export function AbsenceRanking({ data }: { data: SchoolDataState }) {
           <span>Export Ranking CSV</span>
         </button>
       </div>
+
+      {exportError && (
+        <StatusNotice
+          type="error"
+          message={exportError}
+          onDismiss={() => setExportError(null)}
+        />
+      )}
 
       {/* Filters */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

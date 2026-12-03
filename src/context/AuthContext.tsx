@@ -16,6 +16,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -30,7 +31,18 @@ import {
   testConnection,
 } from '../lib/firebase';
 import { ensureSchoolDefaults } from '../lib/firestoreService';
-import { Teacher, UserAccount } from '../types';
+import {
+  SESSION_IDLE_TIMEOUT_MS,
+  SESSION_WARNING_WINDOW_MS,
+  clearActiveSessionId,
+  clearFailedLoginAttempts,
+  createOrResumeUserSession,
+  endUserSession,
+  getDeviceSummary,
+  logSecurityEvent,
+  touchUserSession,
+} from '../lib/securityService';
+import { Teacher, UserAccount, UserSession } from '../types';
 import { generateId, normalizeEmail, sanitizeField } from '../lib/utils';
 
 export interface TeacherRegistrationInput {
@@ -51,12 +63,15 @@ interface AuthContextValue {
   firebaseUser: User | null;
   account: UserAccount | null;
   teacherProfile: Teacher | null;
+  activeSessionId: string | null;
+  sessionWarningSeconds: number | null;
   loading: boolean;
   isOffline: boolean;
   needsVerification: boolean;
   pendingApproval: boolean;
   missingTeacherProfile: boolean;
   accessDeniedReason: string | null;
+  keepSessionAlive: () => void;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   registerTeacher: (input: TeacherRegistrationInput) => Promise<void>;
@@ -73,6 +88,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [account, setAccount] = useState<UserAccount | null>(null);
   const [teacherProfile, setTeacherProfile] = useState<Teacher | null>(null);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [sessionWarningSeconds, setSessionWarningSeconds] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [needsVerification, setNeedsVerification] = useState(false);
@@ -81,6 +98,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessDeniedReason, setAccessDeniedReason] = useState<string | null>(null);
 
   const isRegisteringRef = useRef(false);
+  const lastActivityRef = useRef<number>(Date.now());
+  const lastTouchWriteRef = useRef<number>(0);
 
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
@@ -100,7 +119,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user: User,
     existingAccount?: UserAccount
   ): Promise<Teacher | null> => {
-    // 1. Direct UID lookup (works for both Email/Password and Google Auth)
     const byUidSnap = await getDocs(
       query(collection(db, 'teachers'), where('uid', '==', user.uid))
     );
@@ -108,7 +126,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return byUidSnap.docs[0].data() as Teacher;
     }
 
-    // 2. Direct teacherId reference on UserAccount
     if (existingAccount?.teacherId) {
       const byIdSnap = await getDoc(doc(db, 'teachers', existingAccount.teacherId));
       if (byIdSnap.exists()) {
@@ -116,7 +133,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // 3. Verified email lookup (for Admin pre-created Google invites)
     if (user.email && user.emailVerified) {
       const normEmail = normalizeEmail(user.email);
       const byEmailSnap = await getDocs(
@@ -130,6 +146,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return null;
   };
 
+  const startActiveSession = async (resolved: UserAccount) => {
+    try {
+      const { sessionId } = await createOrResumeUserSession({
+        uid: resolved.uid,
+        email: resolved.email,
+        displayName: resolved.displayName,
+        role: resolved.role,
+      });
+      setActiveSessionId(sessionId);
+      lastActivityRef.current = Date.now();
+      lastTouchWriteRef.current = Date.now();
+      clearFailedLoginAttempts();
+    } catch {
+      // Non-fatal if offline; standard auth remains protected by Firestore rules
+    }
+  };
+
   const resolveUserProfile = useCallback(async (user: User | null) => {
     setAccessDeniedReason(null);
     setNeedsVerification(false);
@@ -140,6 +173,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setFirebaseUser(null);
       setAccount(null);
       setTeacherProfile(null);
+      setActiveSessionId(null);
+      setSessionWarningSeconds(null);
       setLoading(false);
       return;
     }
@@ -189,6 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await ensureSchoolDefaults();
         setAccount(resolvedAccount);
         setTeacherProfile(null);
+        await startActiveSession(resolvedAccount);
         setLoading(false);
         return;
       }
@@ -199,6 +235,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const existingAccount = userSnap.data() as UserAccount;
 
         if (existingAccount.role === 'admin') {
+          await logSecurityEvent({
+            eventType: 'PRIVILEGE_ESCALATION_BLOCKED',
+            severity: 'critical',
+            actorUid: user.uid,
+            actorEmail: email || 'unknown',
+            actorName: existingAccount.displayName || 'Unauthorized Account',
+            actorRole: 'guest',
+            deviceLabel: getDeviceSummary(),
+            details: `Blocked non-bootstrapped admin role entry for ${email}`,
+          });
           setAccessDeniedReason(
             'Only the single authorized school administrator account can access the Admin Panel.'
           );
@@ -208,7 +254,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Teacher account flow
         if (existingAccount.status === 'pending') {
           const pendingTeacher = await findTeacherForUser(user, existingAccount).catch(() => null);
           setPendingApproval(true);
@@ -219,6 +264,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (existingAccount.status !== 'active') {
+          await logSecurityEvent({
+            eventType: 'UNAUTHORIZED_ACCESS_ATTEMPT',
+            severity: 'warning',
+            actorUid: user.uid,
+            actorEmail: email || existingAccount.email,
+            actorName: existingAccount.displayName,
+            actorRole: 'teacher',
+            deviceLabel: getDeviceSummary(),
+            details: `Disabled/inactive teacher attempted sign-in (${email})`,
+          });
           setAccessDeniedReason(
             'Your teacher account is currently deactivated. Please contact the school administrator.'
           );
@@ -228,7 +283,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Active teacher account -> must have a valid teacher profile
         const teacherDoc = await findTeacherForUser(user, existingAccount);
         if (!teacherDoc) {
           setMissingTeacherProfile(true);
@@ -250,6 +304,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (teacherDoc.status !== 'active') {
+          await logSecurityEvent({
+            eventType: 'UNAUTHORIZED_ACCESS_ATTEMPT',
+            severity: 'warning',
+            actorUid: user.uid,
+            actorEmail: email || existingAccount.email,
+            actorName: existingAccount.displayName,
+            actorRole: 'teacher',
+            deviceLabel: getDeviceSummary(),
+            details: `Inactive teacher profile attempted sign-in (${email})`,
+          });
           setAccessDeniedReason(
             'Your teacher profile is inactive or suspended. Please contact the school administrator.'
           );
@@ -259,7 +323,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Link UID once if missing (only allowed when email is verified; avoids duplicate creation)
         if (!teacherDoc.uid && user.emailVerified) {
           await updateDoc(doc(db, 'teachers', teacherDoc.id), {
             uid: user.uid,
@@ -269,6 +332,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setAccount(existingAccount);
         setTeacherProfile({ ...teacherDoc, uid: teacherDoc.uid || user.uid });
+        await startActiveSession(existingAccount);
         setLoading(false);
         return;
       }
@@ -324,6 +388,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
               setAccount(newTeacherUser);
               setTeacherProfile({ ...teacherData, uid: user.uid });
+              await startActiveSession(newTeacherUser);
               setLoading(false);
               return;
             }
@@ -339,7 +404,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Fallback check by UID on teachers collection
       const uidTeacher = await findTeacherForUser(user).catch(() => null);
       if (uidTeacher && uidTeacher.status === 'pending') {
         setPendingApproval(true);
@@ -348,6 +412,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
         return;
       }
+
+      await logSecurityEvent({
+        eventType: 'UNAUTHORIZED_ACCESS_ATTEMPT',
+        severity: 'warning',
+        actorUid: user.uid,
+        actorEmail: email || 'unknown',
+        actorName: user.displayName || 'Unregistered User',
+        actorRole: 'guest',
+        deviceLabel: getDeviceSummary(),
+        details: `Unregistered account attempted portal sign-in (${email || user.uid})`,
+      });
 
       setAccessDeniedReason(
         `No authorized teacher or administrator account was found for ${email || 'this account'}. Ask your school administrator to approve or register your teacher profile, or register using the Teacher Register tab.`
@@ -379,6 +454,140 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => unsubscribe();
   }, [resolveUserProfile]);
+
+  // Live session revocation & account disablement enforcement
+  useEffect(() => {
+    if (!account) return;
+    const unsubs: (() => void)[] = [];
+
+    if (account.role === 'teacher') {
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'users', account.uid),
+          async (snap) => {
+            if (!snap.exists()) {
+              clearActiveSessionId();
+              await firebaseSignOut(auth).catch(() => {});
+              setAccount(null);
+              setTeacherProfile(null);
+              setActiveSessionId(null);
+              setAccessDeniedReason('Your school portal access was removed by the administrator.');
+              return;
+            }
+            const latest = snap.data() as UserAccount;
+            if (latest.status !== 'active' || latest.role !== 'teacher') {
+              clearActiveSessionId();
+              await firebaseSignOut(auth).catch(() => {});
+              setAccount(null);
+              setTeacherProfile(null);
+              setActiveSessionId(null);
+              setAccessDeniedReason(
+                'Your account was temporarily disabled by the school administrator.'
+              );
+            }
+          },
+          () => {
+            // Ignore transient listener errors when offline
+          }
+        )
+      );
+    }
+
+    if (activeSessionId) {
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'userSessions', activeSessionId),
+          async (snap) => {
+            if (!snap.exists()) return;
+            const sess = snap.data() as UserSession;
+            if (sess.status === 'revoked') {
+              clearActiveSessionId();
+              await firebaseSignOut(auth).catch(() => {});
+              setAccount(null);
+              setTeacherProfile(null);
+              setActiveSessionId(null);
+              setSessionWarningSeconds(null);
+              setAccessDeniedReason(
+                sess.revokeReason ||
+                  'Your active session was revoked by the school administrator. Please sign in again.'
+              );
+            }
+          },
+          () => {
+            // Ignore transient listener errors
+          }
+        )
+      );
+    }
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [account, activeSessionId]);
+
+  const keepSessionAlive = useCallback(() => {
+    lastActivityRef.current = Date.now();
+    setSessionWarningSeconds(null);
+    if (activeSessionId && Date.now() - lastTouchWriteRef.current > 60_000) {
+      lastTouchWriteRef.current = Date.now();
+      void touchUserSession(activeSessionId);
+    }
+  }, [activeSessionId]);
+
+  // Idle inactivity auto-expiry monitor (30 minutes idle timeout, zero interruptions while active)
+  useEffect(() => {
+    if (!account) {
+      setSessionWarningSeconds(null);
+      return;
+    }
+
+    const markActive = () => {
+      const now = Date.now();
+      lastActivityRef.current = now;
+      setSessionWarningSeconds(null);
+      if (activeSessionId && now - lastTouchWriteRef.current > 120_000) {
+        lastTouchWriteRef.current = now;
+        void touchUserSession(activeSessionId);
+      }
+    };
+
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const;
+    events.forEach((ev) => window.addEventListener(ev, markActive, { passive: true }));
+
+    const interval = setInterval(async () => {
+      const idleMs = Date.now() - lastActivityRef.current;
+      const remainingMs = SESSION_IDLE_TIMEOUT_MS - idleMs;
+
+      if (remainingMs <= 0) {
+        clearInterval(interval);
+        const sid = activeSessionId;
+        const actor = {
+          uid: account.uid,
+          email: account.email,
+          name: account.displayName,
+          role: account.role,
+        };
+        await endUserSession(sid, 'expired', actor);
+        await firebaseSignOut(auth).catch(() => {});
+        setAccount(null);
+        setTeacherProfile(null);
+        setActiveSessionId(null);
+        setSessionWarningSeconds(null);
+        setAccessDeniedReason(
+          'Your session automatically expired after 30 minutes of inactivity for account security. Please sign in again.'
+        );
+      } else if (remainingMs <= SESSION_WARNING_WINDOW_MS) {
+        setSessionWarningSeconds(Math.ceil(remainingMs / 1000));
+      } else {
+        setSessionWarningSeconds(null);
+      }
+    }, 10000);
+
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, markActive));
+      clearInterval(interval);
+    };
+  }, [account, activeSessionId]);
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
@@ -485,7 +694,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Google account did not return an email address.');
       }
 
-      // If sole Admin or already registered/invited user signs in here, route cleanly without duplicating
       if (normEmail === normalizeEmail(BOOTSTRAP_ADMIN_EMAIL)) {
         isRegisteringRef.current = false;
         await resolveUserProfile(user);
@@ -601,9 +809,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    if (account) {
+      await logSecurityEvent({
+        eventType: 'SIGN_OUT',
+        severity: 'info',
+        actorUid: account.uid,
+        actorEmail: account.email,
+        actorName: account.displayName,
+        actorRole: account.role,
+        targetId: activeSessionId || undefined,
+        details: `${account.displayName} signed out securely.`,
+      });
+      if (activeSessionId) {
+        await updateDoc(doc(db, 'userSessions', activeSessionId), {
+          status: 'expired',
+          updatedAt: serverTimestamp(),
+        }).catch(() => {});
+      }
+    }
+    clearActiveSessionId();
     await firebaseSignOut(auth);
     setAccount(null);
     setTeacherProfile(null);
+    setActiveSessionId(null);
+    setSessionWarningSeconds(null);
     setAccessDeniedReason(null);
     setNeedsVerification(false);
     setPendingApproval(false);
@@ -616,12 +845,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         firebaseUser,
         account,
         teacherProfile,
+        activeSessionId,
+        sessionWarningSeconds,
         loading,
         isOffline,
         needsVerification,
         pendingApproval,
         missingTeacherProfile,
         accessDeniedReason,
+        keepSessionAlive,
         signInWithGoogle,
         signInWithEmail,
         registerTeacher,

@@ -13,7 +13,9 @@ export function AdminSettings({ data }: { data: SchoolDataState }) {
   const [timezone, setTimezone] = useState(data.settings.timezone);
   const [academicYear, setAcademicYear] = useState(data.settings.academicYear);
   const [minThreshold, setMinThreshold] = useState(data.settings.minAttendanceThreshold);
-  const [allowCorrection, setAllowCorrection] = useState(data.settings.allowTeacherCorrection);
+  const [allowCorrection, setAllowCorrection] = useState(
+    data.settings.lockSavedAttendance !== true
+  );
   const [weeklyClosedDays, setWeeklyClosedDays] = useState<number[]>(
     data.settings.weeklyClosedDays || [0]
   );
@@ -26,7 +28,7 @@ export function AdminSettings({ data }: { data: SchoolDataState }) {
     setTimezone(data.settings.timezone);
     setAcademicYear(data.settings.academicYear);
     setMinThreshold(data.settings.minAttendanceThreshold);
-    setAllowCorrection(data.settings.allowTeacherCorrection);
+    setAllowCorrection(data.settings.lockSavedAttendance !== true);
     setWeeklyClosedDays(data.settings.weeklyClosedDays || [0]);
   }, [data.settings]);
 
@@ -49,6 +51,7 @@ export function AdminSettings({ data }: { data: SchoolDataState }) {
           academicYear: academicYear.trim() || '2026-2027',
           minAttendanceThreshold: Number(minThreshold),
           allowTeacherCorrection: allowCorrection,
+          lockSavedAttendance: !allowCorrection,
           weeklyClosedDays,
         },
         { uid: account.uid, name: account.displayName, role: account.role }

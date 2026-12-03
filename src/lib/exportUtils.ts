@@ -3,16 +3,25 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { AbsenceRankEntry, ClassSection, MonthlyStudentReport, SchoolClass } from '../types';
 
+export function sanitizeCsvCell(val: string | number): string {
+  const raw = String(val ?? '');
+  const formulaSafe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (
+    formulaSafe.includes(',') ||
+    formulaSafe.includes('"') ||
+    formulaSafe.includes('\n') ||
+    formulaSafe.includes('\r')
+  ) {
+    return `"${formulaSafe.replace(/"/g, '""')}"`;
+  }
+  return formulaSafe;
+}
+
 export function downloadCSV(filename: string, headers: string[], rows: (string | number)[][]): void {
-  const escape = (val: string | number) => {
-    const str = String(val ?? '');
-    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
-  const csvContent =
-    [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
+  const csvContent = [
+    headers.map(sanitizeCsvCell).join(','),
+    ...rows.map((r) => r.map(sanitizeCsvCell).join(',')),
+  ].join('\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -133,15 +142,31 @@ export async function parseStudentImportFile(
   fallbackClassId?: string,
   fallbackSectionId?: string
 ): Promise<ParsedImportStudent[]> {
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Import file exceeds the 2 MB security limit.');
+  }
+  const lowerName = file.name.toLowerCase();
+  if (!lowerName.endsWith('.csv') && !lowerName.endsWith('.xlsx') && !lowerName.endsWith('.xls')) {
+    throw new Error('Only .csv, .xlsx, or .xls files are permitted.');
+  }
+
   const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
+  const workbook = XLSX.read(buffer, { type: 'array', cellFormula: false, cellHTML: false });
   const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });
+  if (!firstSheet) {
+    throw new Error('The uploaded spreadsheet does not contain any readable sheets.');
+  }
+  const rawRows = XLSX.utils
+    .sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' })
+    .slice(0, 2000);
 
   return rawRows.map((raw) => {
-    const normalized: Record<string, string> = {};
+    const normalized: Record<string, string> = Object.create(null);
     Object.keys(raw).forEach((k) => {
-      normalized[k.trim().toLowerCase().replace(/[\s_-]+/g, '')] = String(raw[k] ?? '').trim();
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      const cleanKey = k.trim().toLowerCase().replace(/[\s_-]+/g, '');
+      if (cleanKey === '__proto__' || cleanKey === 'constructor' || cleanKey === 'prototype') return;
+      normalized[cleanKey] = String(raw[k] ?? '').trim().slice(0, 160);
     });
 
     const fullName =

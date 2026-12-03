@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
+import { createImmutableBackup } from '../lib/backupService';
 import {
   Announcement,
   AnnouncementRead,
@@ -16,16 +17,19 @@ import {
   AuditLog,
   ClassSection,
   Conversation,
+  DatabaseBackup,
   Holiday,
   SchoolClass,
   SchoolSettings,
+  SecurityEvent,
   Student,
   Teacher,
   TeacherDirectoryEntry,
   TeacherMessageRead,
   TimetableSlot,
+  UserSession,
 } from '../types';
-import { normalizeEmail, toMillis } from '../lib/utils';
+import { getTimeInTimezone, normalizeEmail, toMillis } from '../lib/utils';
 
 export interface SchoolDataState {
   classes: SchoolClass[];
@@ -41,10 +45,14 @@ export interface SchoolDataState {
   conversations: Conversation[];
   messageReads: TeacherMessageRead[];
   auditLogs: AuditLog[];
+  userSessions: UserSession[];
+  securityEvents: SecurityEvent[];
+  backups: DatabaseBackup[];
   settings: SchoolSettings;
   unreadAnnouncementsCount: number;
   unreadMessagesCount: number;
   pendingTeachersCount: number;
+  securityAlertsCount: number;
   loadingData: boolean;
 }
 
@@ -53,7 +61,8 @@ const DEFAULT_SETTINGS: SchoolSettings = {
   schoolName: 'Chenab Attend',
   timezone: 'Asia/Karachi',
   weeklyClosedDays: [0],
-  allowTeacherCorrection: false,
+  allowTeacherCorrection: true,
+  lockSavedAttendance: false,
   minAttendanceThreshold: 75,
   academicYear: '2026-2027',
 };
@@ -73,6 +82,10 @@ export function useSchoolData(): SchoolDataState {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messageReads, setMessageReads] = useState<TeacherMessageRead[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [userSessions, setUserSessions] = useState<UserSession[]>([]);
+  const [securityEvents, setSecurityEvents] = useState<SecurityEvent[]>([]);
+  const [backups, setBackups] = useState<DatabaseBackup[]>([]);
+  const [backupsLoaded, setBackupsLoaded] = useState(false);
   const [settings, setSettings] = useState<SchoolSettings>(DEFAULT_SETTINGS);
   const [loadingData, setLoadingData] = useState(true);
 
@@ -523,10 +536,98 @@ export function useSchoolData(): SchoolDataState {
       )
     );
 
+    // 15. Admin-Only Security Monitoring & Immutable Backups
+    if (isAdmin) {
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'userSessions'),
+          (snap) => {
+            const list = snap.docs.map((d) => d.data() as UserSession);
+            list.sort((a, b) => toMillis(b.lastActiveAt) - toMillis(a.lastActiveAt));
+            setUserSessions(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'userSessions')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'securityEvents'),
+          (snap) => {
+            const list = snap.docs.map((d) => d.data() as SecurityEvent);
+            list.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+            setSecurityEvents(list);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'securityEvents')
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          collection(db, 'backups'),
+          (snap) => {
+            const list = snap.docs.map((d) => d.data() as DatabaseBackup);
+            list.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+            setBackups(list);
+            setBackupsLoaded(true);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'backups')
+        )
+      );
+    } else {
+      setUserSessions([]);
+      setSecurityEvents([]);
+      setBackups([]);
+      setBackupsLoaded(false);
+    }
+
     return () => {
       unsubs.forEach((u) => u());
     };
   }, [account, firebaseUser?.emailVerified, authLoading]);
+
+  // Automated daily immutable backup snapshot for Administrator
+  useEffect(() => {
+    if (!account || account.role !== 'admin' || loadingData || !backupsLoaded) return;
+    const todayStr = getTimeInTimezone(settings.timezone).dateStr;
+    const lockKey = `ca_auto_backup_${todayStr}`;
+    try {
+      if (sessionStorage.getItem(lockKey) === 'done') return;
+    } catch {
+      // Proceed checking Firestore array
+    }
+    const alreadyExistsToday = backups.some((b) => b.backupDate === todayStr);
+    if (alreadyExistsToday) {
+      try {
+        sessionStorage.setItem(lockKey, 'done');
+      } catch {
+        // Ignore
+      }
+      return;
+    }
+
+    try {
+      sessionStorage.setItem(lockKey, 'done');
+    } catch {
+      // Ignore
+    }
+    void createImmutableBackup({
+      backupDate: todayStr,
+      triggerType: 'auto',
+      actor: {
+        uid: account.uid,
+        email: account.email,
+        name: account.displayName,
+        role: account.role,
+      },
+    }).catch(() => {
+      try {
+        sessionStorage.removeItem(lockKey);
+      } catch {
+        // Ignore
+      }
+    });
+  }, [account, loadingData, backupsLoaded, backups, settings.timezone]);
 
   const unreadAnnouncementsCount = useMemo(() => {
     if (!account || account.role !== 'teacher') return 0;
@@ -552,6 +653,15 @@ export function useSchoolData(): SchoolDataState {
     [teachers]
   );
 
+  const securityAlertsCount = useMemo(() => {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    return securityEvents.filter(
+      (ev) =>
+        (ev.severity === 'warning' || ev.severity === 'critical') &&
+        toMillis(ev.createdAt) >= cutoff
+    ).length;
+  }, [securityEvents]);
+
   return {
     classes,
     sections,
@@ -566,10 +676,14 @@ export function useSchoolData(): SchoolDataState {
     conversations,
     messageReads,
     auditLogs,
+    userSessions,
+    securityEvents,
+    backups,
     settings,
     unreadAnnouncementsCount,
     unreadMessagesCount,
     pendingTeachersCount,
+    securityAlertsCount,
     loadingData,
   };
 }

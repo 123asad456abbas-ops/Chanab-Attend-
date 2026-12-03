@@ -368,12 +368,13 @@ export function AdminDashboard({
       </div>
 
       {/* Quick Navigation Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
           { label: 'Manage Custom Sections', tab: 'sections' as AdminTab },
           { label: 'Register Students', tab: 'students' as AdminTab },
           { label: 'Publish Announcement', tab: 'announcements' as AdminTab },
           { label: 'View Absence Ranking', tab: 'ranking' as AdminTab },
+          { label: 'Security & Backups', tab: 'security' as AdminTab },
         ].map((item) => (
           <button
             key={item.tab}

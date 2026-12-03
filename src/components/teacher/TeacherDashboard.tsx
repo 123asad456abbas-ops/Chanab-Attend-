@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CalendarDays,
@@ -154,19 +154,37 @@ export function TeacherDashboard({
   }, [data.attendance, selectedSectionId, selectedDate, sessionId]);
 
   const alreadySavedCount = Object.keys(existingRecordsMap).length;
-  const isLockedExisting = alreadySavedCount > 0 && !data.settings.allowTeacherCorrection;
+  const teacherEditingEnabled = data.settings.lockSavedAttendance !== true;
+  const isLockedExisting = alreadySavedCount > 0 && !teacherEditingEnabled;
+  const isStudentRowLocked = (studentId: string) =>
+    !teacherEditingEnabled && Boolean(existingRecordsMap[studentId]);
 
-  // Hydrate draft statuses whenever section/date/session or Firestore existing records change (unless user is mid-edit)
+  const contextKey = `${selectedSectionId}::${selectedDate}::${sessionId}`;
+  const lastContextKeyRef = useRef<string>('');
+  const hasUnsavedRef = useRef(false);
+  hasUnsavedRef.current = hasUnsavedChanges;
+
+  // Hydrate draft statuses cleanly when switching class/date/session or when DB syncs while idle
   useEffect(() => {
-    const next: Record<string, AttendanceStatus> = {};
-    Object.values(existingRecordsMap).forEach((rec) => {
-      next[rec.studentId] = rec.status;
-    });
-    setDraftStatuses(next);
-    setUndoStack([]);
-    setHasUnsavedChanges(false);
-    setSaveBanner(null);
-  }, [selectedSectionId, selectedDate, sessionId, alreadySavedCount]);
+    const contextChanged = lastContextKeyRef.current !== contextKey;
+    if (contextChanged) {
+      lastContextKeyRef.current = contextKey;
+      const next: Record<string, AttendanceStatus> = {};
+      Object.values(existingRecordsMap).forEach((rec) => {
+        next[rec.studentId] = rec.status;
+      });
+      setDraftStatuses(next);
+      setUndoStack([]);
+      setHasUnsavedChanges(false);
+      setSaveBanner(null);
+    } else if (!hasUnsavedRef.current) {
+      const next: Record<string, AttendanceStatus> = {};
+      Object.values(existingRecordsMap).forEach((rec) => {
+        next[rec.studentId] = rec.status;
+      });
+      setDraftStatuses(next);
+    }
+  }, [contextKey, existingRecordsMap]);
 
   const holidayCheck = isDateClosedOrHoliday(
     selectedDate,
@@ -175,7 +193,7 @@ export function TeacherDashboard({
   );
 
   const pushUndoAndSet = (updater: (prev: Record<string, AttendanceStatus>) => Record<string, AttendanceStatus>) => {
-    if (holidayCheck.closed || isLockedExisting) return;
+    if (holidayCheck.closed) return;
     setDraftStatuses((prev) => {
       setUndoStack((stack) => [...stack.slice(-24), prev]);
       return updater(prev);
@@ -185,6 +203,7 @@ export function TeacherDashboard({
   };
 
   const handleSetStatus = (studentId: string, status: AttendanceStatus) => {
+    if (isStudentRowLocked(studentId)) return;
     pushUndoAndSet((prev) => ({ ...prev, [studentId]: status }));
   };
 
@@ -192,7 +211,9 @@ export function TeacherDashboard({
     pushUndoAndSet((prev) => {
       const next = { ...prev };
       sectionStudents.forEach((s) => {
-        next[s.id] = status;
+        if (!isStudentRowLocked(s.id)) {
+          next[s.id] = status;
+        }
       });
       return next;
     });
@@ -236,20 +257,19 @@ export function TeacherDashboard({
       });
       return;
     }
-    if (isLockedExisting) {
-      setSaveBanner({
-        type: 'warning',
-        text: 'Attendance for this session is already saved. Ask your administrator to authorize corrections.',
-      });
-      return;
-    }
     const entries = data.students.filter(
-      (st) => st.sectionId === selectedSectionId && st.status === 'active' && draftStatuses[st.id]
+      (st) =>
+        st.sectionId === selectedSectionId &&
+        st.status === 'active' &&
+        draftStatuses[st.id] &&
+        !isStudentRowLocked(st.id)
     );
     if (entries.length === 0) {
       setSaveBanner({
         type: 'warning',
-        text: 'Please mark attendance for at least one student before saving.',
+        text: isLockedExisting
+          ? 'Saved attendance for this session is locked by administrator policy.'
+          : 'Please mark attendance for at least one student before saving.',
       });
       return;
     }
@@ -286,7 +306,7 @@ export function TeacherDashboard({
           role: account.role,
           teacherId: teacherProfile?.id,
         },
-        allowCorrection: data.settings.allowTeacherCorrection,
+        allowCorrection: teacherEditingEnabled,
       });
 
       setHasUnsavedChanges(false);
@@ -294,7 +314,10 @@ export function TeacherDashboard({
       setConfirmOpen(false);
       setSaveBanner({
         type: 'success',
-        text: `Attendance saved to cloud (${res.created} new, ${res.updated} updated). Records are permanently stored for ${selectedDate}.`,
+        text:
+          res.created === 0 && res.updated === 0
+            ? `Attendance is already up to date for ${selectedDate}.`
+            : `Attendance saved to cloud (${res.created} new, ${res.updated} updated) for ${selectedDate}.`,
       });
     } catch (err) {
       setConfirmOpen(false);
@@ -480,24 +503,29 @@ export function TeacherDashboard({
                   </div>
                 )}
 
-                {/* Existing Saved Lock Notice */}
+                {/* Existing Saved Status Notice */}
                 {!holidayCheck.closed && alreadySavedCount > 0 && (
                   <div
                     className={cn(
                       'rounded-xl p-4 border flex items-start gap-3 text-sm',
                       isLockedExisting
                         ? 'bg-blue-50 border-blue-200 text-blue-950'
-                        : 'bg-slate-50 border-slate-200 text-slate-800'
+                        : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
                     )}
                   >
-                    <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+                    {isLockedExisting ? (
+                      <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+                    ) : (
+                      <CheckCheck className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" />
+                    )}
                     <div>
                       <span className="font-semibold">
-                        Existing saved attendance loaded ({alreadySavedCount} students).
+                        Saved attendance loaded ({alreadySavedCount}{' '}
+                        {alreadySavedCount === 1 ? 'student' : 'students'}).
                       </span>{' '}
                       {isLockedExisting
-                        ? 'Editing is locked by school policy to prevent duplicate or unauthorized changes.'
-                        : 'Corrections are enabled by the administrator and will be logged in Audit History.'}
+                        ? 'Editing saved entries is currently locked by administrator policy.'
+                        : 'You can edit Present, Absent, Leave, or Late anytime and click Save Attendance to update (all edits are logged in Audit History).'}
                     </div>
                   </div>
                 )}
@@ -547,7 +575,7 @@ export function TeacherDashboard({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        disabled={holidayCheck.closed || isLockedExisting || sectionStudents.length === 0}
+                        disabled={holidayCheck.closed || sectionStudents.length === 0}
                         onClick={() => handleMarkAll('present')}
                         className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-50"
                       >
@@ -557,7 +585,7 @@ export function TeacherDashboard({
 
                       <button
                         type="button"
-                        disabled={holidayCheck.closed || isLockedExisting || sectionStudents.length === 0}
+                        disabled={holidayCheck.closed || sectionStudents.length === 0}
                         onClick={() => handleMarkAll('absent')}
                         className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-red-50 text-red-800 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50"
                       >
@@ -567,7 +595,7 @@ export function TeacherDashboard({
 
                       <button
                         type="button"
-                        disabled={undoStack.length === 0 || holidayCheck.closed || isLockedExisting}
+                        disabled={undoStack.length === 0 || holidayCheck.closed}
                         onClick={handleUndo}
                         className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-40"
                       >
@@ -587,12 +615,18 @@ export function TeacherDashboard({
 
                     <button
                       type="button"
-                      disabled={holidayCheck.closed || isLockedExisting || saving || summary.total === 0}
+                      disabled={holidayCheck.closed || saving || summary.total === 0}
                       onClick={handleRequestSave}
                       className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0B1F3A] text-white text-sm font-semibold rounded-lg hover:bg-[#132E53] disabled:opacity-50 cursor-pointer"
                     >
                       <Save className="w-4 h-4" />
-                      <span>{saving ? 'Saving...' : 'Save Attendance'}</span>
+                      <span>
+                        {saving
+                          ? 'Saving...'
+                          : alreadySavedCount > 0 && hasUnsavedChanges
+                          ? 'Update Attendance'
+                          : 'Save Attendance'}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -643,11 +677,12 @@ export function TeacherDashboard({
                           <div className="grid grid-cols-4 gap-2 w-full md:w-auto shrink-0">
                             {STATUS_BUTTONS.map((btn) => {
                               const active = currentStatus === btn.value;
+                              const rowDisabled = holidayCheck.closed || isStudentRowLocked(st.id);
                               return (
                                 <button
                                   key={btn.value}
                                   type="button"
-                                  disabled={holidayCheck.closed || isLockedExisting}
+                                  disabled={rowDisabled}
                                   onClick={() => handleSetStatus(st.id, btn.value)}
                                   className={cn(
                                     'min-h-[44px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap',

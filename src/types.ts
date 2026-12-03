@@ -24,6 +24,7 @@ export type AdminTab =
   | 'messages'
   | 'reports'
   | 'ranking'
+  | 'security'
   | 'settings';
 
 export type TeacherTab =
@@ -231,6 +232,7 @@ export interface SchoolSettings {
   timezone: string;
   weeklyClosedDays: number[]; // 0=Sun, 1=Mon, ..., 6=Sat
   allowTeacherCorrection: boolean;
+  lockSavedAttendance?: boolean;
   minAttendanceThreshold: number;
   academicYear: string;
   updatedAt?: unknown;
@@ -273,3 +275,75 @@ export interface AbsenceRankEntry {
   workingDays: number;
   attendancePercentage: number;
 }
+
+export type SessionStatus = 'active' | 'revoked' | 'expired';
+
+export interface UserSession {
+  id: string;
+  userId: string;
+  userEmail: string;
+  userName: string;
+  userRole: UserRole;
+  deviceId: string;
+  deviceLabel: string;
+  status: SessionStatus;
+  revokedBy?: string;
+  revokeReason?: string;
+  lastActiveAt?: unknown;
+  expiresAt?: unknown;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type SecurityEventType =
+  | 'LOGIN_SUCCESS'
+  | 'NEW_DEVICE_LOGIN'
+  | 'FAILED_LOGIN_LOCKOUT'
+  | 'UNAUTHORIZED_ACCESS_ATTEMPT'
+  | 'SESSION_REVOKED'
+  | 'SESSION_EXPIRED'
+  | 'DATA_EXPORT'
+  | 'MASS_EXPORT_BLOCKED'
+  | 'ACCOUNT_STATUS_CHANGED'
+  | 'PRIVILEGE_ESCALATION_BLOCKED'
+  | 'BACKUP_CREATED'
+  | 'BACKUP_RESTORED'
+  | 'BACKUP_VERIFIED'
+  | 'SIGN_OUT';
+
+export type SecuritySeverity = 'info' | 'warning' | 'critical';
+
+export interface SecurityEvent {
+  id: string;
+  eventType: SecurityEventType;
+  severity: SecuritySeverity;
+  actorUid: string;
+  actorEmail: string;
+  actorName: string;
+  actorRole: UserRole | 'guest';
+  targetId?: string;
+  targetLabel?: string;
+  deviceLabel?: string;
+  details: string;
+  createdAt?: unknown;
+}
+
+export type BackupTriggerType = 'auto' | 'manual';
+export type BackupStatus = 'verified' | 'restored';
+
+export interface DatabaseBackup {
+  id: string;
+  backupDate: string;
+  triggerType: BackupTriggerType;
+  createdByUid: string;
+  createdByName: string;
+  checksumSha256: string;
+  recordCountTotal: number;
+  recordSummary: string;
+  payloadJson: string;
+  status: BackupStatus;
+  lastVerifiedAt?: unknown;
+  lastRestoredAt?: unknown;
+  createdAt?: unknown;
+}
+

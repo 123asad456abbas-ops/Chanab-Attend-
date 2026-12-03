@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, Download, FileText } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { SchoolDataState } from '../../hooks/useSchoolData';
 import { downloadCSV, exportMonthlyReportPDF } from '../../lib/exportUtils';
+import { guardAndLogExport } from '../../lib/securityService';
 import {
   cn,
   getMonthDates,
@@ -10,6 +12,7 @@ import {
   isDateClosedOrHoliday,
 } from '../../lib/utils';
 import { AttendanceStatus, MonthlyStudentReport } from '../../types';
+import { StatusNotice } from '../shared/UiPrimitives';
 
 const MONTHS = [
   'January',
@@ -27,6 +30,7 @@ const MONTHS = [
 ];
 
 export function MonthlyReports({ data }: { data: SchoolDataState }) {
+  const { account } = useAuth();
   const nowInfo = getTimeInTimezone(data.settings.timezone);
   const [curY, curM] = nowInfo.dateStr.split('-').map((n) => parseInt(n, 10));
 
@@ -36,6 +40,7 @@ export function MonthlyReports({ data }: { data: SchoolDataState }) {
   const [sectionId, setSectionId] = useState('all');
   const [studentId, setStudentId] = useState('all');
   const [calendarStudentId, setCalendarStudentId] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
   const allMonthDates = useMemo(() => getMonthDates(year, month), [year, month]);
@@ -144,51 +149,75 @@ export function MonthlyReports({ data }: { data: SchoolDataState }) {
   }, [reports, studentId, calendarStudentId]);
 
   const handleExportCSV = () => {
-    downloadCSV(
-      `Chenab_Attend_Monthly_${MONTHS[month - 1]}_${year}.csv`,
-      [
-        'Roll Number',
-        'Student Name',
-        'Class',
-        'Section',
-        'Working Days',
-        'Present Days',
-        'Absent Days',
-        'Leave Days',
-        'Late Days',
-        'Attendance %',
-      ],
-      reports.map((r) => [
-        r.student.rollNumber,
-        r.student.fullName,
-        r.className,
-        r.sectionName,
-        r.workingDays,
-        r.presentDays,
-        r.absentDays,
-        r.leaveDays,
-        r.lateDays,
-        `${r.attendancePercentage.toFixed(1)}%`,
-      ])
-    );
+    setExportError(null);
+    try {
+      guardAndLogExport({
+        actor: account
+          ? { uid: account.uid, email: account.email, name: account.displayName, role: account.role }
+          : null,
+        exportType: `Monthly Attendance CSV (${MONTHS[month - 1]} ${year})`,
+        recordCount: reports.length,
+      });
+      downloadCSV(
+        `Chenab_Attend_Monthly_${MONTHS[month - 1]}_${year}.csv`,
+        [
+          'Roll Number',
+          'Student Name',
+          'Class',
+          'Section',
+          'Working Days',
+          'Present Days',
+          'Absent Days',
+          'Leave Days',
+          'Late Days',
+          'Attendance %',
+        ],
+        reports.map((r) => [
+          r.student.rollNumber,
+          r.student.fullName,
+          r.className,
+          r.sectionName,
+          r.workingDays,
+          r.presentDays,
+          r.absentDays,
+          r.leaveDays,
+          r.lateDays,
+          `${r.attendancePercentage.toFixed(1)}%`,
+        ])
+      );
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Export blocked by security policy.');
+    }
   };
 
   const handleExportPDF = () => {
-    exportMonthlyReportPDF({
-      schoolName: data.settings.schoolName,
-      monthLabel: MONTHS[month - 1],
-      year,
-      className:
-        classId === 'all'
-          ? 'All Classes'
-          : data.classes.find((c) => c.id === classId)?.name || 'All',
-      sectionName:
-        sectionId === 'all'
-          ? 'All Sections'
-          : data.sections.find((s) => s.id === sectionId)?.name || 'All',
-      workingDays: workingDays.length,
-      reports,
-    });
+    setExportError(null);
+    try {
+      guardAndLogExport({
+        actor: account
+          ? { uid: account.uid, email: account.email, name: account.displayName, role: account.role }
+          : null,
+        exportType: `Monthly Attendance PDF (${MONTHS[month - 1]} ${year})`,
+        recordCount: reports.length,
+      });
+      exportMonthlyReportPDF({
+        schoolName: data.settings.schoolName,
+        monthLabel: MONTHS[month - 1],
+        year,
+        className:
+          classId === 'all'
+            ? 'All Classes'
+            : data.classes.find((c) => c.id === classId)?.name || 'All',
+        sectionName:
+          sectionId === 'all'
+            ? 'All Sections'
+            : data.sections.find((s) => s.id === sectionId)?.name || 'All',
+        workingDays: workingDays.length,
+        reports,
+      });
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Export blocked by security policy.');
+    }
   };
 
   return (
@@ -222,6 +251,14 @@ export function MonthlyReports({ data }: { data: SchoolDataState }) {
           </button>
         </div>
       </div>
+
+      {exportError && (
+        <StatusNotice
+          type="error"
+          message={exportError}
+          onDismiss={() => setExportError(null)}
+        />
+      )}
 
       {/* Filters */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

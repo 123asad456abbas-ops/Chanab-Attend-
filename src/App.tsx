@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useSchoolData } from './hooks/useSchoolData';
 import { BOOTSTRAP_ADMIN_EMAIL } from './lib/firebase';
 import { normalizeEmail } from './lib/utils';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginScreen } from './components/LoginScreen';
+import { SplashScreen } from './components/shared/SplashScreen';
 import { AdminLayout, AdminTab } from './components/admin/AdminLayout';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { ManageClasses } from './components/admin/ManageClasses';
@@ -18,6 +19,7 @@ import { HolidayManagement } from './components/admin/HolidayManagement';
 import { ManageAnnouncements } from './components/admin/ManageAnnouncements';
 import { MonthlyReports } from './components/admin/MonthlyReports';
 import { AbsenceRanking } from './components/admin/AbsenceRanking';
+import { SecurityCenter } from './components/admin/SecurityCenter';
 import { AdminSettings } from './components/admin/AdminSettings';
 import { TeacherMessages } from './components/shared/TeacherMessages';
 import { TeacherLayout } from './components/teacher/TeacherLayout';
@@ -38,12 +40,29 @@ function PortalRouter() {
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('dashboard');
   const [attendanceSectionSeed, setAttendanceSectionSeed] = useState<string>('');
   const [searchSeed, setSearchSeed] = useState('');
+  const [minSplashElapsed, setMinSplashElapsed] = useState(false);
+  const [maxSplashElapsed, setMaxSplashElapsed] = useState(false);
+
+  useEffect(() => {
+    const minTimer = setTimeout(() => setMinSplashElapsed(true), 650);
+    const maxTimer = setTimeout(() => setMaxSplashElapsed(true), 1500);
+    return () => {
+      clearTimeout(minTimer);
+      clearTimeout(maxTimer);
+    };
+  }, []);
+
+  const showSplash = !maxSplashElapsed && (!minSplashElapsed || loading);
+
+  if (showSplash) {
+    return <SplashScreen visible={true} />;
+  }
 
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
         <div className="w-8 h-8 border-2 border-[#0B1F3A] border-t-transparent rounded-full animate-spin mb-3" />
-        <div className="text-sm font-medium text-slate-600">Loading Chenab Attend...</div>
+        <div className="text-sm font-medium text-slate-600">Loading SmartAttend...</div>
       </div>
     );
   }
@@ -124,6 +143,7 @@ function PortalRouter() {
       {adminTab === 'messages' && <TeacherMessages data={data} mode="admin" />}
       {adminTab === 'reports' && <MonthlyReports data={data} />}
       {adminTab === 'ranking' && <AbsenceRanking data={data} />}
+      {adminTab === 'security' && <SecurityCenter data={data} />}
       {adminTab === 'settings' && <AdminSettings data={data} />}
     </AdminLayout>
   );

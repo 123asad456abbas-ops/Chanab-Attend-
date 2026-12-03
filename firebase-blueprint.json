@@ -274,6 +274,7 @@
         "timezone": { "type": "string", "minLength": 1, "maxLength": 80 },
         "weeklyClosedDays": { "type": "array" },
         "allowTeacherCorrection": { "type": "boolean" },
+        "lockSavedAttendance": { "type": "boolean" },
         "minAttendanceThreshold": { "type": "number" },
         "academicYear": { "type": "string", "minLength": 1, "maxLength": 30 },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -296,6 +297,87 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "action", "entityType", "entityId", "actorUid", "actorName", "actorRole", "details", "createdAt"]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Tracked portal session for idle expiry, unusual device detection, and admin revocation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userRole": { "type": "string", "enum": ["admin", "teacher"] },
+        "deviceId": { "type": "string", "minLength": 4, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "revoked", "expired"] },
+        "revokedBy": { "type": "string", "maxLength": 160 },
+        "revokeReason": { "type": "string", "maxLength": 250 },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userEmail", "userName", "userRole", "deviceId", "deviceLabel", "status", "lastActiveAt", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Append-only security monitoring log for logins, blocks, exports, and permission changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "LOGIN_SUCCESS",
+            "NEW_DEVICE_LOGIN",
+            "FAILED_LOGIN_LOCKOUT",
+            "UNAUTHORIZED_ACCESS_ATTEMPT",
+            "SESSION_REVOKED",
+            "SESSION_EXPIRED",
+            "DATA_EXPORT",
+            "MASS_EXPORT_BLOCKED",
+            "ACCOUNT_STATUS_CHANGED",
+            "PRIVILEGE_ESCALATION_BLOCKED",
+            "BACKUP_CREATED",
+            "BACKUP_RESTORED",
+            "BACKUP_VERIFIED",
+            "SIGN_OUT"
+          ]
+        },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["admin", "teacher", "guest"] },
+        "targetId": { "type": "string", "maxLength": 180 },
+        "targetLabel": { "type": "string", "maxLength": 160 },
+        "deviceLabel": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventType", "severity", "actorUid", "actorEmail", "actorName", "actorRole", "details", "createdAt"]
+    },
+    "DatabaseBackup": {
+      "title": "DatabaseBackup",
+      "description": "Immutable verified backup snapshot stored exclusively for school administrator recovery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "backupDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "triggerType": { "type": "string", "enum": ["auto", "manual"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "checksumSha256": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "recordCountTotal": { "type": "number" },
+        "recordSummary": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 900000 },
+        "status": { "type": "string", "enum": ["verified", "restored"] },
+        "lastVerifiedAt": { "type": "string", "format": "date-time" },
+        "lastRestoredAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "backupDate", "triggerType", "createdByUid", "createdByName", "checksumSha256", "recordCountTotal", "recordSummary", "payloadJson", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -315,6 +397,9 @@
     "/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Chat messages." },
     "/teacherMessageReads/{readDocId}": { "schema": { "$ref": "#/entities/TeacherMessageRead" }, "description": "Conversation read timestamps per teacher." },
     "/settings/{settingId}": { "schema": { "$ref": "#/entities/SchoolSettings" }, "description": "Global school configuration." },
-    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable audit logs." }
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable audit logs." },
+    "/userSessions/{sessionId}": { "schema": { "$ref": "#/entities/UserSession" }, "description": "Tracked user sessions supporting revocation and expiry." },
+    "/securityEvents/{eventId}": { "schema": { "$ref": "#/entities/SecurityEvent" }, "description": "Admin-only immutable security monitoring logs." },
+    "/backups/{backupId}": { "schema": { "$ref": "#/entities/DatabaseBackup" }, "description": "Admin-only immutable verified database backups." }
   }
 }

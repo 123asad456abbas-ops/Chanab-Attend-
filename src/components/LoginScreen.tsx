@@ -22,7 +22,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { firebaseProjectInfo, isFirebaseConfigured } from '../lib/firebase';
+import {
+  clearFailedLoginAttempts,
+  getLoginRateLimitStatus,
+  recordFailedLoginAttempt,
+} from '../lib/securityService';
 import { cn } from '../lib/utils';
+import { PWAInstallButton } from './shared/PWAInstallButton';
 import { StatusNotice } from './shared/UiPrimitives';
 
 const CREST_SRC = '/src/assets/images/chenab_school_crest_1796062328065.jpg';
@@ -60,9 +66,21 @@ export function LoginScreen() {
   const [unauthorizedHost, setUnauthorizedHost] = useState<string | null>(null);
   const [emailProviderDisabled, setEmailProviderDisabled] = useState(false);
   const [copiedHost, setCopiedHost] = useState(false);
+  const [lockoutSeconds, setLockoutSeconds] = useState<number>(
+    () => getLoginRateLimitStatus().remainingSeconds
+  );
   const [showSetupHelp, setShowSetupHelp] = useState(!isFirebaseConfigured);
   const [crestFailed, setCrestFailed] = useState(false);
   const [campusFailed, setCampusFailed] = useState(false);
+
+  React.useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = setInterval(() => {
+      const st = getLoginRateLimitStatus();
+      setLockoutSeconds(st.remainingSeconds);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutSeconds]);
 
   const handleCopyHost = async (host: string) => {
     try {
@@ -155,6 +173,17 @@ export function LoginScreen() {
       return;
     }
 
+    if (mode === 'login') {
+      const rl = getLoginRateLimitStatus();
+      if (rl.blocked) {
+        setLockoutSeconds(rl.remainingSeconds);
+        setErrorMsg(
+          `Too many failed sign-in attempts. For account security, please wait ${rl.remainingSeconds}s before trying again.`
+        );
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       if (mode === 'reset') {
@@ -191,6 +220,8 @@ export function LoginScreen() {
           return;
         }
         await signInWithEmail(email, password);
+        clearFailedLoginAttempts();
+        setLockoutSeconds(0);
       }
     } catch (err) {
       const code =
@@ -203,6 +234,12 @@ export function LoginScreen() {
         setErrorMsg(
           'Email/Password sign-in is disabled in Firebase Console. Use "Google Account" below immediately, or enable Email/Password in Firebase Console.'
         );
+      } else if (code === 'auth/too-many-requests' || msg.includes('auth/too-many-requests')) {
+        const res = recordFailedLoginAttempt();
+        setLockoutSeconds(Math.max(res.remainingSeconds, 60));
+        setErrorMsg(
+          'Too many unsuccessful attempts. Sign-in is temporarily paused to protect your account.'
+        );
       } else if (
         code === 'auth/invalid-credential' ||
         code === 'auth/wrong-password' ||
@@ -211,7 +248,17 @@ export function LoginScreen() {
         msg.includes('auth/wrong-password') ||
         msg.includes('auth/user-not-found')
       ) {
-        setErrorMsg('Invalid email or password. Please verify your credentials or reset your password.');
+        const res = recordFailedLoginAttempt();
+        if (res.blocked) {
+          setLockoutSeconds(res.remainingSeconds);
+          setErrorMsg(
+            `Invalid credentials. Sign-in temporarily locked for ${res.remainingSeconds}s after multiple failed attempts.`
+          );
+        } else {
+          setErrorMsg(
+            `Invalid email or password (${Math.max(0, 5 - res.attempts)} attempt(s) remaining before temporary cooldown).`
+          );
+        }
       } else if (code === 'auth/email-already-in-use' || msg.includes('auth/email-already-in-use')) {
         setErrorMsg('An account with this email already exists. Please switch to Staff Sign In.');
       } else {
@@ -801,7 +848,11 @@ export function LoginScreen() {
 
                   <button
                     type="submit"
-                    disabled={submitting || !isFirebaseConfigured}
+                    disabled={
+                      submitting ||
+                      !isFirebaseConfigured ||
+                      (mode === 'login' && lockoutSeconds > 0)
+                    }
                     className={cn(
                       'w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 cursor-pointer',
                       mode === 'login'
@@ -811,7 +862,13 @@ export function LoginScreen() {
                   >
                     {mode === 'login' ? (
                       <>
-                        <span>{submitting ? 'Signing in...' : 'Sign In with Email'}</span>
+                        <span>
+                          {lockoutSeconds > 0
+                            ? `Locked (${lockoutSeconds}s)`
+                            : submitting
+                            ? 'Signing in...'
+                            : 'Sign In with Email'}
+                        </span>
                         <ArrowRight className="w-4 h-4" />
                       </>
                     ) : mode === 'register' ? (
@@ -844,8 +901,10 @@ export function LoginScreen() {
             )}
           </div>
 
+          <PWAInstallButton variant="card" className="mt-4" />
+
           {/* Firebase Configuration Status Drawer */}
-          <div className="mt-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="mt-4 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <button
               type="button"
               onClick={() => setShowSetupHelp((v) => !v)}

@@ -15,6 +15,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
 import appletConfig from '../../firebase-applet-config.json';
 
 export const BOOTSTRAP_ADMIN_EMAIL = '123asad456abbas@gmail.com';
@@ -48,10 +49,26 @@ export const db: Firestore = resolvedConfig.firestoreDatabaseId
 export const auth: Auth = getAuth(app);
 export const storage: FirebaseStorage = getStorage(app);
 
+const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim() || '';
+export let appCheckInstance: AppCheck | null = null;
+export const isAppCheckEnabled = Boolean(appCheckSiteKey);
+
+if (typeof window !== 'undefined' && appCheckSiteKey && isFirebaseConfigured) {
+  try {
+    appCheckInstance = initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (err) {
+    console.warn('App Check initialization skipped:', err);
+  }
+}
+
 export const firebaseProjectInfo = {
   projectId: resolvedConfig.projectId,
   databaseId: resolvedConfig.firestoreDatabaseId || '(default)',
   authDomain: resolvedConfig.authDomain,
+  appCheckEnabled: isAppCheckEnabled,
 };
 
 export enum OperationType {

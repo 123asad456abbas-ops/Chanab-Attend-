@@ -320,12 +320,13 @@ service cloud.firestore {
 
     function isValidSchoolSettings(data) {
       return data.keys().hasAll(['id', 'schoolName', 'timezone', 'weeklyClosedDays', 'allowTeacherCorrection', 'minAttendanceThreshold', 'academicYear', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'schoolName', 'timezone', 'weeklyClosedDays', 'allowTeacherCorrection', 'minAttendanceThreshold', 'academicYear', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'schoolName', 'timezone', 'weeklyClosedDays', 'allowTeacherCorrection', 'lockSavedAttendance', 'minAttendanceThreshold', 'academicYear', 'updatedAt'])
         && isValidId(data.id)
         && isStringBounded(data.schoolName, 1, 120)
         && isStringBounded(data.timezone, 1, 80)
         && isNumberList(data.weeklyClosedDays, 7)
         && data.allowTeacherCorrection is bool
+        && (!('lockSavedAttendance' in data) || data.lockSavedAttendance is bool)
         && data.minAttendanceThreshold is number && data.minAttendanceThreshold >= 0 && data.minAttendanceThreshold <= 100
         && isStringBounded(data.academicYear, 1, 30)
         && data.updatedAt is timestamp;
@@ -342,6 +343,76 @@ service cloud.firestore {
         && isStringBounded(data.actorName, 1, 120)
         && data.actorRole in ['admin', 'teacher']
         && isStringBounded(data.details, 1, 400)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserSession(data) {
+      return data.keys().hasAll(['id', 'userId', 'userEmail', 'userName', 'userRole', 'deviceId', 'deviceLabel', 'status', 'lastActiveAt', 'expiresAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'userEmail', 'userName', 'userRole', 'deviceId', 'deviceLabel', 'status', 'revokedBy', 'revokeReason', 'lastActiveAt', 'expiresAt', 'createdAt', 'updatedAt'])
+        && isValidLongId(data.id)
+        && isValidId(data.userId)
+        && isStringBounded(data.userEmail, 3, 160)
+        && isStringBounded(data.userName, 1, 120)
+        && data.userRole in ['admin', 'teacher']
+        && isStringBounded(data.deviceId, 4, 80)
+        && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isStringBounded(data.deviceLabel, 1, 160)
+        && data.status in ['active', 'revoked', 'expired']
+        && isOptionalStringBounded(data, 'revokedBy', 160)
+        && isOptionalStringBounded(data, 'revokeReason', 250)
+        && data.lastActiveAt is timestamp
+        && data.expiresAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data) {
+      return data.keys().hasAll(['id', 'eventType', 'severity', 'actorUid', 'actorEmail', 'actorName', 'actorRole', 'details', 'createdAt'])
+        && data.keys().hasOnly(['id', 'eventType', 'severity', 'actorUid', 'actorEmail', 'actorName', 'actorRole', 'targetId', 'targetLabel', 'deviceLabel', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && data.eventType in [
+          'LOGIN_SUCCESS',
+          'NEW_DEVICE_LOGIN',
+          'FAILED_LOGIN_LOCKOUT',
+          'UNAUTHORIZED_ACCESS_ATTEMPT',
+          'SESSION_REVOKED',
+          'SESSION_EXPIRED',
+          'DATA_EXPORT',
+          'MASS_EXPORT_BLOCKED',
+          'ACCOUNT_STATUS_CHANGED',
+          'PRIVILEGE_ESCALATION_BLOCKED',
+          'BACKUP_CREATED',
+          'BACKUP_RESTORED',
+          'BACKUP_VERIFIED',
+          'SIGN_OUT'
+        ]
+        && data.severity in ['info', 'warning', 'critical']
+        && isValidId(data.actorUid)
+        && isStringBounded(data.actorEmail, 1, 160)
+        && isStringBounded(data.actorName, 1, 120)
+        && data.actorRole in ['admin', 'teacher', 'guest']
+        && isOptionalStringBounded(data, 'targetId', 180)
+        && isOptionalStringBounded(data, 'targetLabel', 160)
+        && isOptionalStringBounded(data, 'deviceLabel', 160)
+        && isStringBounded(data.details, 1, 400)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDatabaseBackup(data) {
+      return data.keys().hasAll(['id', 'backupDate', 'triggerType', 'createdByUid', 'createdByName', 'checksumSha256', 'recordCountTotal', 'recordSummary', 'payloadJson', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'backupDate', 'triggerType', 'createdByUid', 'createdByName', 'checksumSha256', 'recordCountTotal', 'recordSummary', 'payloadJson', 'status', 'lastVerifiedAt', 'lastRestoredAt', 'createdAt'])
+        && isValidId(data.id)
+        && isDateString(data.backupDate)
+        && data.triggerType in ['auto', 'manual']
+        && isValidId(data.createdByUid)
+        && isStringBounded(data.createdByName, 1, 120)
+        && isStringBounded(data.checksumSha256, 32, 128)
+        && data.recordCountTotal is number && data.recordCountTotal >= 0 && data.recordCountTotal <= 100000
+        && isStringBounded(data.recordSummary, 2, 400)
+        && isStringBounded(data.payloadJson, 2, 900000)
+        && data.status in ['verified', 'restored']
+        && (!('lastVerifiedAt' in data) || data.lastVerifiedAt is timestamp)
+        && (!('lastRestoredAt' in data) || data.lastRestoredAt is timestamp)
         && data.createdAt is timestamp;
     }
 
@@ -574,6 +645,7 @@ service cloud.firestore {
               get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherEmails
             )
             && isAuthorizedForResource(incoming().assignedTeacherUids, incoming().assignedTeacherEmails)
+            && incoming().assignedTeacherEmails == get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherEmails
           )
         );
 
@@ -610,6 +682,8 @@ service cloud.firestore {
               get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherUids,
               get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherEmails
             )
+            && incoming().assignedTeacherUids == get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherUids
+            && incoming().assignedTeacherEmails == get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherEmails
           )
         );
 
@@ -629,8 +703,11 @@ service cloud.firestore {
           || (
             isActiveTeacher()
             && isAuthorizedForResource(existing().assignedTeacherUids, existing().assignedTeacherEmails)
-            && exists(/databases/$(database)/documents/settings/school)
-            && get(/databases/$(database)/documents/settings/school).data.allowTeacherCorrection == true
+            && (
+              !exists(/databases/$(database)/documents/settings/school)
+              || !('lockSavedAttendance' in get(/databases/$(database)/documents/settings/school).data)
+              || get(/databases/$(database)/documents/settings/school).data.lockSavedAttendance != true
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'teacherId', 'markedByEmail', 'markedByName', 'updatedAt'])
           )
         );
@@ -640,7 +717,7 @@ service cloud.firestore {
 
     match /timetable/{slotId} {
       allow get: if isValidId(slotId) && isActiveStaff();
-      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.dayOfWeek is string);
+      allow list: if isBootstrappedAdmin() || (isActiveTeacher() && resource.data.dayOfWeek is string);
 
       allow create: if isValidId(slotId)
         && isAdmin()
@@ -661,7 +738,7 @@ service cloud.firestore {
 
     match /holidays/{holidayId} {
       allow get: if isValidId(holidayId) && isActiveStaff();
-      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.status is string);
+      allow list: if isBootstrappedAdmin() || (isActiveTeacher() && resource.data.status is string);
 
       allow create: if isValidId(holidayId)
         && isAdmin()
@@ -714,7 +791,7 @@ service cloud.firestore {
 
     match /announcementReads/{readId} {
       allow get: if isValidLongId(readId) && (isAdmin() || (isActiveTeacher() && existing().teacherUid == request.auth.uid));
-      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.teacherUid == request.auth.uid);
+      allow list: if isBootstrappedAdmin() || (isActiveTeacher() && resource.data.teacherUid == request.auth.uid);
 
       allow create, update: if isValidLongId(readId)
         && isActiveTeacher()
@@ -809,7 +886,7 @@ service cloud.firestore {
 
     match /teacherMessageReads/{readDocId} {
       allow get: if isValidLongId(readDocId) && (isAdmin() || (isActiveTeacher() && existing().userId == request.auth.uid));
-      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isBootstrappedAdmin() || (isActiveTeacher() && resource.data.userId == request.auth.uid);
 
       allow create, update: if isValidLongId(readDocId)
         && isActiveTeacher()
@@ -822,8 +899,8 @@ service cloud.firestore {
     }
 
     match /settings/{settingId} {
-      allow get: if isValidId(settingId) && isSignedIn();
-      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.schoolName is string);
+      allow get: if isValidId(settingId) && isActiveStaff();
+      allow list: if isBootstrappedAdmin() || (isActiveTeacher() && resource.data.schoolName is string);
 
       allow create: if isValidId(settingId)
         && isAdmin()
@@ -841,8 +918,8 @@ service cloud.firestore {
     }
 
     match /auditLogs/{logId} {
-      allow get: if isValidId(logId) && (isAdmin() || (isSignedIn() && existing().actorUid == request.auth.uid));
-      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.actorUid == request.auth.uid);
+      allow get: if isValidId(logId) && (isAdmin() || (isActiveTeacher() && existing().actorUid == request.auth.uid));
+      allow list: if isBootstrappedAdmin() || (isActiveTeacher() && resource.data.actorUid == request.auth.uid);
 
       allow create: if isValidId(logId)
         && isActiveStaff()
@@ -852,6 +929,103 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
 
       allow update: if false;
+      allow delete: if false;
+    }
+
+    match /userSessions/{sessionId} {
+      allow get: if isValidLongId(sessionId) && (
+        isAdmin()
+        || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isValidLongId(sessionId)
+        && isActiveStaff()
+        && isValidUserSession(incoming())
+        && incoming().id == sessionId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastActiveAt == request.time
+        && (
+          (isAdmin() && incoming().userRole == 'admin')
+          || (isActiveTeacher() && incoming().userRole == 'teacher')
+        );
+
+      allow update: if isValidLongId(sessionId)
+        && isSignedIn()
+        && isValidUserSession(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().userRole == existing().userRole
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isActiveStaff()
+            && existing().userId == request.auth.uid
+            && existing().status == 'active'
+            && incoming().status in ['active', 'expired']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastActiveAt', 'expiresAt', 'status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /securityEvents/{eventId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(eventId)
+        && isSignedIn()
+        && isValidSecurityEvent(incoming())
+        && incoming().id == eventId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().actorRole in ['teacher', 'guest']
+            && incoming().eventType in [
+              'LOGIN_SUCCESS',
+              'NEW_DEVICE_LOGIN',
+              'FAILED_LOGIN_LOCKOUT',
+              'UNAUTHORIZED_ACCESS_ATTEMPT',
+              'SESSION_EXPIRED',
+              'SIGN_OUT'
+            ]
+          )
+        );
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /backups/{backupId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(backupId)
+        && isAdmin()
+        && isValidDatabaseBackup(incoming())
+        && incoming().id == backupId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(backupId)
+        && isAdmin()
+        && isValidDatabaseBackup(incoming())
+        && incoming().id == existing().id
+        && incoming().backupDate == existing().backupDate
+        && incoming().triggerType == existing().triggerType
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().checksumSha256 == existing().checksumSha256
+        && incoming().payloadJson == existing().payloadJson
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastVerifiedAt', 'lastRestoredAt']);
+
       allow delete: if false;
     }
   }
