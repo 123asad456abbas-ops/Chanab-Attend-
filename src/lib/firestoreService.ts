@@ -485,25 +485,41 @@ export async function saveStudent(
     );
   }
 
+  const cleanCode = sanitizeField(
+    data.studentCode || `STD-${Date.now().toString().slice(-6)}`,
+    40
+  );
+  const dupCode = existingStudents.find(
+    (s) =>
+      s.id !== data.id &&
+      s.studentCode.trim().toLowerCase() === cleanCode.toLowerCase()
+  );
+  if (dupCode) {
+    throw new Error(
+      `Register ID "${cleanCode}" is already assigned to ${dupCode.fullName} (Roll ${dupCode.rollNumber}).`
+    );
+  }
+
   const isNew = !data.id;
   const id = data.id || generateId('stu');
   const assignedAuth = await getSectionAssignedAuth(data.sectionId);
+  const teacherUids =
+    actor.role === 'teacher' && !assignedAuth.uids.includes(actor.uid)
+      ? [actor.uid, ...assignedAuth.uids].slice(0, 20)
+      : assignedAuth.uids;
 
   try {
     if (isNew) {
       const payload: Record<string, unknown> = {
         id,
-        studentCode: sanitizeField(
-          data.studentCode || `STD-${Date.now().toString().slice(-6)}`,
-          40
-        ),
+        studentCode: cleanCode,
         fullName: sanitizeField(data.fullName, 120),
         rollNumber: sanitizeField(data.rollNumber, 40),
         classId: data.classId,
         sectionId: data.sectionId,
         enrollmentDate: data.enrollmentDate,
         assignedTeacherEmails: assignedAuth.emails,
-        assignedTeacherUids: assignedAuth.uids,
+        assignedTeacherUids: teacherUids,
         status: data.status,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

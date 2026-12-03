@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, CheckSquare, GraduationCap, Search } from 'lucide-react';
+import { BookOpen, CheckSquare, GraduationCap, Search, UserPlus } from 'lucide-react';
 import { SchoolDataState } from '../../hooks/useSchoolData';
 import { cn, getTimeInTimezone } from '../../lib/utils';
-import { EmptyState } from '../shared/UiPrimitives';
+import { EmptyState, StatusNotice } from '../shared/UiPrimitives';
+import { TeacherAddStudentModal } from './TeacherAddStudentModal';
 
 export function TeacherMyClasses({
   data,
@@ -15,6 +16,8 @@ export function TeacherMyClasses({
     data.sections[0]?.id || ''
   );
   const [studentSearch, setStudentSearch] = useState('');
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const nowInfo = getTimeInTimezone(data.settings.timezone);
 
@@ -53,12 +56,30 @@ export function TeacherMyClasses({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">My Assigned Classes &amp; Sections</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Inspect your assigned sections, view student rosters, and launch attendance marking.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">My Assigned Classes &amp; Sections</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Inspect your assigned sections, add new students to your roster, and launch attendance marking.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAddModalOpen(true)}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B1F3A] text-white text-sm font-semibold rounded-lg hover:bg-[#132E53] whitespace-nowrap self-start sm:self-center cursor-pointer"
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>Add New Student</span>
+        </button>
       </div>
+
+      {notice && (
+        <StatusNotice
+          type={notice.type}
+          message={notice.text}
+          onDismiss={() => setNotice(null)}
+        />
+      )}
 
       {/* Section Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -159,15 +180,25 @@ export function TeacherMyClasses({
                 {roster.length} active student(s) listed
               </p>
             </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={studentSearch}
-                onChange={(e) => setStudentSearch(e.target.value)}
-                placeholder="Search student or roll no..."
-                className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#0B1F3A]"
-              />
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={studentSearch}
+                  onChange={(e) => setStudentSearch(e.target.value)}
+                  placeholder="Search name, roll no, register ID..."
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#0B1F3A]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#0B1F3A] text-white text-xs font-semibold rounded-lg hover:bg-[#132E53] whitespace-nowrap cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Add Student</span>
+              </button>
             </div>
           </div>
 
@@ -175,7 +206,13 @@ export function TeacherMyClasses({
             <EmptyState
               icon={<GraduationCap className="w-6 h-6" />}
               title="No students found"
-              description="No active students match your search in this section."
+              description={
+                studentSearch.trim()
+                  ? 'No active students match your search in this section.'
+                  : 'This section has no students yet. Add a student to start marking attendance.'
+              }
+              actionLabel={studentSearch.trim() ? undefined : 'Add First Student'}
+              onAction={studentSearch.trim() ? undefined : () => setAddModalOpen(true)}
             />
           ) : (
             <div className="overflow-x-auto">
@@ -184,7 +221,7 @@ export function TeacherMyClasses({
                   <tr>
                     <th className="px-4 py-3">Roll No</th>
                     <th className="px-4 py-3">Student Name</th>
-                    <th className="px-4 py-3">Student Code</th>
+                    <th className="px-4 py-3">Register ID</th>
                     <th className="px-4 py-3">Father / Guardian</th>
                     <th className="px-4 py-3">Enrollment Date</th>
                   </tr>
@@ -196,7 +233,7 @@ export function TeacherMyClasses({
                         {st.rollNumber}
                       </td>
                       <td className="px-4 py-3 font-semibold text-slate-900">{st.fullName}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
                         {st.studentCode}
                       </td>
                       <td className="px-4 py-3 text-slate-600">{st.fatherName || '—'}</td>
@@ -211,6 +248,20 @@ export function TeacherMyClasses({
           )}
         </div>
       )}
+
+      <TeacherAddStudentModal
+        open={addModalOpen}
+        data={data}
+        defaultSectionId={activeSection?.id}
+        onClose={() => setAddModalOpen(false)}
+        onSuccess={(studentName, secId) => {
+          setSelectedSectionId(secId);
+          setNotice({
+            type: 'success',
+            text: `Added student "${studentName}" to the class roster.`,
+          });
+        }}
+      />
     </div>
   );
 }

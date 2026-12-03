@@ -556,13 +556,26 @@ service cloud.firestore {
       allow list: if isBootstrappedAdmin() || (isActiveTeacher() && isAuthorizedForResource(resource.data.assignedTeacherUids, resource.data.assignedTeacherEmails));
 
       allow create: if isValidId(studentId)
-        && isAdmin()
+        && isActiveStaff()
         && isValidStudent(incoming())
         && incoming().id == studentId
         && exists(/databases/$(database)/documents/classes/$(incoming().classId))
         && exists(/databases/$(database)/documents/sections/$(incoming().sectionId))
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isActiveTeacher()
+            && incoming().status == 'active'
+            && get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.classId == incoming().classId
+            && isAuthorizedForResource(
+              get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherUids,
+              get(/databases/$(database)/documents/sections/$(incoming().sectionId)).data.assignedTeacherEmails
+            )
+            && isAuthorizedForResource(incoming().assignedTeacherUids, incoming().assignedTeacherEmails)
+          )
+        );
 
       allow update: if isValidId(studentId)
         && isAdmin()

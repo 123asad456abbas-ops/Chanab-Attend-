@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  UserPlus,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -23,6 +24,7 @@ import {
 } from '../../lib/utils';
 import { AttendanceRecord, AttendanceStatus, Student } from '../../types';
 import { ConfirmDialog, EmptyState, StatusNotice } from '../shared/UiPrimitives';
+import { TeacherAddStudentModal } from './TeacherAddStudentModal';
 import { TimetablePanel } from './TimetablePanel';
 
 const STATUS_BUTTONS: {
@@ -96,6 +98,7 @@ export function TeacherDashboard({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveBanner, setSaveBanner] = useState<{
     type: 'success' | 'error' | 'warning';
@@ -571,6 +574,15 @@ export function TeacherDashboard({
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Undo Last Change</span>
                       </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setAddStudentOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-100 text-[#0B1F3A] border border-slate-200 rounded-lg hover:bg-slate-200 cursor-pointer"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Add Student</span>
+                      </button>
                     </div>
 
                     <button
@@ -589,7 +601,13 @@ export function TeacherDashboard({
                 {sectionStudents.length === 0 ? (
                   <EmptyState
                     title="No students in this section"
-                    description="Ask the school administrator to register students into this class and section."
+                    description={
+                      studentSearch.trim()
+                        ? 'No active students match your search in this section.'
+                        : 'Add a new student directly to this section to start marking attendance.'
+                    }
+                    actionLabel={studentSearch.trim() ? undefined : 'Add New Student'}
+                    onAction={studentSearch.trim() ? undefined : () => setAddStudentOpen(true)}
                   />
                 ) : (
                   <div className="space-y-2.5 md:space-y-0 md:bg-white md:border md:border-slate-200 md:rounded-xl md:overflow-hidden md:divide-y md:divide-slate-100">
@@ -690,6 +708,20 @@ export function TeacherDashboard({
           )}
         </div>
       </ConfirmDialog>
+
+      <TeacherAddStudentModal
+        open={addStudentOpen}
+        data={data}
+        defaultSectionId={selectedSectionId}
+        onClose={() => setAddStudentOpen(false)}
+        onSuccess={(studentName, secId) => {
+          setSelectedSectionId(secId);
+          setSaveBanner({
+            type: 'success',
+            text: `Added student "${studentName}" to the class roster. You can now mark their attendance.`,
+          });
+        }}
+      />
     </div>
   );
 }
