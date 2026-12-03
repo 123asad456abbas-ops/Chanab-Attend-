@@ -1,0 +1,8 @@
+{
+  "name": "Chenab Attend",
+  "description": "Cloud-based school attendance management website for administrators and teachers featuring class rosters, period timetables, holiday management, monthly attendance reports, and absence rankings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

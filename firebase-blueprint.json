@@ -1,0 +1,320 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated school portal user profile with server-enforced role and status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "teacher"] },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "employeeId": { "type": "string", "maxLength": 40 },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "inviteId": { "type": "string", "maxLength": 180 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Teacher staff record with assigned classes and sections.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "assignedClassIds": { "type": "array" },
+        "assignedSectionIds": { "type": "array" },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "employeeId", "assignedClassIds", "assignedSectionIds", "status", "createdAt", "updatedAt"]
+    },
+    "TeacherDirectory": {
+      "title": "TeacherDirectory",
+      "description": "Public-to-staff non-PII directory of teachers for teacher-only messaging.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "employeeId", "status", "updatedAt"]
+    },
+    "TeacherInvite": {
+      "title": "TeacherInvite",
+      "description": "Deterministic email-keyed invite record binding a verified email to a teacher profile.",
+      "type": "object",
+      "properties": {
+        "inviteId": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteId", "teacherId", "email", "status", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Grade level such as 9th Class, 10th Class, 11th Class, 12th Class.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gradeLevel": { "type": "number" },
+        "description": { "type": "string", "maxLength": 300 },
+        "assignedTeacherEmails": { "type": "array" },
+        "assignedTeacherUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "gradeLevel", "assignedTeacherEmails", "assignedTeacherUids", "status", "createdAt", "updatedAt"]
+    },
+    "ClassSection": {
+      "title": "ClassSection",
+      "description": "Custom or standard class section with assigned teachers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "className": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "roomNumber": { "type": "string", "maxLength": 40 },
+        "assignedTeacherEmails": { "type": "array" },
+        "assignedTeacherUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "classId", "className", "name", "assignedTeacherEmails", "assignedTeacherUids", "status", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student record linked to class and section.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rollNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sectionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fatherName": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "enrollmentDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "assignedTeacherEmails": { "type": "array" },
+        "assignedTeacherUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "fullName", "rollNumber", "classId", "sectionId", "enrollmentDate", "assignedTeacherEmails", "assignedTeacherUids", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily or session-based attendance record with deterministic ID preventing duplicates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentNameSnapshot": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rollNumberSnapshot": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sectionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "markedByEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "markedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignedTeacherEmails": { "type": "array" },
+        "assignedTeacherUids": { "type": "array" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["present", "absent", "leave", "late"] },
+        "notes": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "studentNameSnapshot", "rollNumberSnapshot", "classId", "sectionId", "teacherId", "markedByEmail", "markedByName", "assignedTeacherEmails", "assignedTeacherUids", "date", "sessionId", "status", "createdAt", "updatedAt"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Configurable school period, break, or lunch slot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayOfWeek": { "type": "string", "enum": ["all", "mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+        "order": { "type": "number" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["period", "break", "lunch"] },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "dayOfWeek", "order", "name", "type", "startTime", "endTime", "createdAt", "updatedAt"]
+    },
+    "Holiday": {
+      "title": "Holiday",
+      "description": "Declared school holiday or closure date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "type": { "type": "string", "enum": ["public", "eid", "vacation", "emergency", "other"] },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "title", "type", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Admin-published or scheduled announcement for teachers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "priority": { "type": "string", "enum": ["normal", "important", "urgent"] },
+        "audienceType": { "type": "string", "enum": ["all", "selected"] },
+        "targetTeacherUids": { "type": "array" },
+        "targetTeacherNames": { "type": "array" },
+        "status": { "type": "string", "enum": ["published", "scheduled", "draft"] },
+        "publishedBy": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "publishedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "date", "priority", "audienceType", "targetTeacherUids", "status", "publishedBy", "publishedByUid", "createdAt", "updatedAt"]
+    },
+    "AnnouncementRead": {
+      "title": "AnnouncementRead",
+      "description": "Per-teacher read receipt for an announcement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "announcementId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "readAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "announcementId", "teacherUid", "readAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Teacher-to-teacher private chat or shared teachers group chat.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationType": { "type": "string", "enum": ["private", "group"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "participantUids": { "type": "array" },
+        "participantLabels": { "type": "array" },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "lastMessageSenderId": { "type": "string", "maxLength": 128 },
+        "lastMessageSenderName": { "type": "string", "maxLength": 120 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "conversationType", "participantUids", "participantLabels", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a teacher private or group conversation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationType": { "type": "string", "enum": ["private", "group"] },
+        "participantUids": { "type": "array" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "messageText": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "readBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "conversationId", "conversationType", "participantUids", "senderId", "senderName", "messageText", "readBy", "createdAt"]
+    },
+    "TeacherMessageRead": {
+      "title": "TeacherMessageRead",
+      "description": "Tracks the last read timestamp per user per conversation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "minLength": 1, "maxLength": 180, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastReadAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "conversationId", "userId", "lastReadAt"]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Global school configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "weeklyClosedDays": { "type": "array" },
+        "allowTeacherCorrection": { "type": "boolean" },
+        "minAttendanceThreshold": { "type": "number" },
+        "academicYear": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolName", "timezone", "weeklyClosedDays", "allowTeacherCorrection", "minAttendanceThreshold", "academicYear", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit trail of attendance edits and administrative changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["admin", "teacher"] },
+        "details": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "entityType", "entityId", "actorUid", "actorName", "actorRole", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "User role and account records keyed by Auth UID." },
+    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Teacher profiles and class/section assignments." },
+    "/teacherDirectory/{teacherId}": { "schema": { "$ref": "#/entities/TeacherDirectory" }, "description": "Non-PII teacher directory for staff chat." },
+    "/teacherInvites/{inviteId}": { "schema": { "$ref": "#/entities/TeacherInvite" }, "description": "Email-keyed teacher authorization records." },
+    "/classes/{classId}": { "schema": { "$ref": "#/entities/SchoolClass" }, "description": "School grade classes." },
+    "/sections/{sectionId}": { "schema": { "$ref": "#/entities/ClassSection" }, "description": "Dynamic custom and standard class sections." },
+    "/students/{studentId}": { "schema": { "$ref": "#/entities/Student" }, "description": "Registered students." },
+    "/attendance/{attendanceId}": { "schema": { "$ref": "#/entities/AttendanceRecord" }, "description": "Attendance entries." },
+    "/timetable/{slotId}": { "schema": { "$ref": "#/entities/TimetableSlot" }, "description": "Period timetable slots." },
+    "/holidays/{holidayId}": { "schema": { "$ref": "#/entities/Holiday" }, "description": "School holidays." },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/Announcement" }, "description": "Admin announcements." },
+    "/announcementReads/{readId}": { "schema": { "$ref": "#/entities/AnnouncementRead" }, "description": "Per-teacher announcement read receipts." },
+    "/conversations/{conversationId}": { "schema": { "$ref": "#/entities/Conversation" }, "description": "Private and group teacher chat rooms." },
+    "/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Chat messages." },
+    "/teacherMessageReads/{readDocId}": { "schema": { "$ref": "#/entities/TeacherMessageRead" }, "description": "Conversation read timestamps per teacher." },
+    "/settings/{settingId}": { "schema": { "$ref": "#/entities/SchoolSettings" }, "description": "Global school configuration." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable audit logs." }
+  }
+}

@@ -1,0 +1,708 @@
+import React, { useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  BadgeCheck,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  KeyRound,
+  Lock,
+  LogOut,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+  User,
+  UserPlus,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { firebaseProjectInfo, isFirebaseConfigured } from '../lib/firebase';
+import { cn } from '../lib/utils';
+import { StatusNotice } from './shared/UiPrimitives';
+
+const CREST_SRC = '/src/assets/images/chenab_school_crest_1796062328065.jpg';
+const CAMPUS_SRC = '/src/assets/images/chenab_campus_architecture_1796062328731.jpg';
+
+export function LoginScreen() {
+  const {
+    firebaseUser,
+    teacherProfile,
+    needsVerification,
+    pendingApproval,
+    missingTeacherProfile,
+    accessDeniedReason,
+    signInWithGoogle,
+    signInWithEmail,
+    registerTeacher,
+    requestPasswordReset,
+    resendVerificationEmail,
+    refreshAuthState,
+    signOut,
+  } = useAuth();
+
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [regName, setRegName] = useState('');
+  const [regEmployeeId, setRegEmployeeId] = useState('');
+  const [regSubject, setRegSubject] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [showSetupHelp, setShowSetupHelp] = useState(!isFirebaseConfigured);
+  const [crestFailed, setCrestFailed] = useState(false);
+  const [campusFailed, setCampusFailed] = useState(false);
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSubmitting(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
+      if (msg.includes('popup-closed-by-user')) {
+        setErrorMsg('Sign-in window was closed before completing login.');
+      } else {
+        setErrorMsg(msg);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    if (!email.trim()) {
+      setErrorMsg('Please enter your school email address.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (mode === 'reset') {
+        await requestPasswordReset(email);
+        setInfoMsg(`Password reset link sent to ${email.trim().toLowerCase()}. Check your inbox.`);
+        setMode('login');
+      } else if (mode === 'register') {
+        if (!regName.trim() || !regEmployeeId.trim()) {
+          setErrorMsg('Full name and Employee ID are required for teacher registration.');
+          setSubmitting(false);
+          return;
+        }
+        if (password.length < 6) {
+          setErrorMsg('Password must be at least 6 characters long.');
+          setSubmitting(false);
+          return;
+        }
+        if (password !== regConfirmPassword) {
+          setErrorMsg('Passwords do not match.');
+          setSubmitting(false);
+          return;
+        }
+        await registerTeacher({
+          name: regName,
+          email,
+          employeeId: regEmployeeId,
+          subject: regSubject,
+          password,
+        });
+      } else {
+        if (!password) {
+          setErrorMsg('Please enter your password.');
+          setSubmitting(false);
+          return;
+        }
+        await signInWithEmail(email, password);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      if (msg.includes('auth/operation-not-allowed')) {
+        setErrorMsg(
+          'Email/Password sign-in is not yet enabled in Firebase Console. Enable Email/Password under Firebase Console -> Authentication -> Sign-in method.'
+        );
+      } else if (
+        msg.includes('auth/invalid-credential') ||
+        msg.includes('auth/wrong-password') ||
+        msg.includes('auth/user-not-found')
+      ) {
+        setErrorMsg('Invalid email or password. Please verify your credentials or reset your password.');
+      } else if (msg.includes('auth/email-already-in-use')) {
+        setErrorMsg('An account with this email already exists. Please switch to Sign In.');
+      } else {
+        setErrorMsg(msg);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSubmitting(true);
+    try {
+      await resendVerificationEmail();
+      setInfoMsg('Verification email sent. Open the link in your inbox, then click Refresh Status.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to send verification email.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRefreshStatus = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSubmitting(true);
+    try {
+      await refreshAuthState();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not refresh status.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+      {/* Left Institutional Panel (Desktop) */}
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative bg-[#0B1F3A] text-white flex-col justify-between overflow-hidden">
+        {!campusFailed && (
+          <img
+            src={CAMPUS_SRC}
+            alt="Chenab Attend school campus courtyard"
+            referrerPolicy="no-referrer"
+            onError={() => setCampusFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover opacity-35"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A] via-[#0B1F3A]/85 to-[#0B1F3A]/75" />
+
+        <div className="relative z-10 p-10 xl:p-12 flex items-center gap-4">
+          {!crestFailed ? (
+            <img
+              src={CREST_SRC}
+              alt="Chenab Attend crest"
+              referrerPolicy="no-referrer"
+              onError={() => setCrestFailed(true)}
+              className="w-12 h-12 rounded-lg object-cover bg-white p-1 shrink-0"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-lg">
+              CA
+            </div>
+          )}
+          <div>
+            <div className="text-xl font-bold tracking-tight">Chenab Attend</div>
+            <div className="text-xs text-slate-300">School Attendance Management Portal</div>
+          </div>
+        </div>
+
+        <div className="relative z-10 p-10 xl:p-12 max-w-xl">
+          <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-balance mb-4">
+            Cloud-Based Digital Attendance for Modern Schools
+          </h1>
+          <p className="text-sm xl:text-base text-slate-200 leading-relaxed mb-8">
+            Replace paper registers with real-time class rosters, dynamic custom sections, announcements, teacher collaboration, and verified monthly attendance reports across desktop, tablet, and mobile browsers.
+          </p>
+
+          <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/15">
+            <div>
+              <div className="text-lg font-semibold tabular-nums">Dynamic</div>
+              <div className="text-xs text-slate-300 mt-0.5">Classes &amp; Custom Sections</div>
+            </div>
+            <div>
+              <div className="text-lg font-semibold tabular-nums">Live Clock</div>
+              <div className="text-xs text-slate-300 mt-0.5">Period Timetable Sync</div>
+            </div>
+            <div>
+              <div className="text-lg font-semibold tabular-nums">PDF &amp; CSV</div>
+              <div className="text-xs text-slate-300 mt-0.5">Verified Monthly Audits</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Authentication Panel */}
+      <div className="flex-1 flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14 xl:px-20 bg-white lg:bg-slate-50">
+        <div className="w-full max-w-md mx-auto">
+          {/* Mobile/Tablet Brand Lockup */}
+          <div className="flex lg:hidden items-center gap-3 mb-8">
+            {!crestFailed ? (
+              <img
+                src={CREST_SRC}
+                alt="Chenab Attend crest"
+                referrerPolicy="no-referrer"
+                onError={() => setCrestFailed(true)}
+                className="w-11 h-11 rounded-lg object-cover border border-slate-200 bg-white p-0.5 shrink-0"
+              />
+            ) : (
+              <div className="w-11 h-11 rounded-lg bg-[#0B1F3A] text-white flex items-center justify-center font-bold">
+                CA
+              </div>
+            )}
+            <div>
+              <div className="text-xl font-bold text-[#0B1F3A]">Chenab Attend</div>
+              <div className="text-xs text-slate-500">School Attendance Management</div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+            {pendingApproval && firebaseUser ? (
+              <div className="space-y-4">
+                <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">Pending Admin Approval</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Your teacher registration has been saved and is awaiting approval from your school administrator.
+                </p>
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 space-y-1.5">
+                  <div>
+                    <span className="text-slate-500">Name:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {teacherProfile?.name || firebaseUser.displayName || 'Teacher'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Email:</span>{' '}
+                    <span className="font-semibold text-slate-900">{firebaseUser.email}</span>
+                  </div>
+                  {teacherProfile?.employeeId && (
+                    <div>
+                      <span className="text-slate-500">Employee ID:</span>{' '}
+                      <span className="font-mono font-semibold text-slate-900">
+                        {teacherProfile.employeeId}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">
+                  Once the administrator approves your account and assigns your class sections, click Check Approval Status below to enter your Teacher Dashboard.
+                </p>
+                {errorMsg && <StatusNotice type="error" message={errorMsg} />}
+                <div className="flex flex-col gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleRefreshStatus}
+                    disabled={submitting}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0B1F3A] text-white text-sm font-medium rounded-lg hover:bg-[#132E53] transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    <RefreshCw className={cn('w-4 h-4', submitting && 'animate-spin')} />
+                    <span>{submitting ? 'Checking Status...' : 'Check Approval Status'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-slate-900 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign out and use another account</span>
+                  </button>
+                </div>
+              </div>
+            ) : needsVerification && firebaseUser ? (
+              <div className="space-y-4">
+                <div className="w-11 h-11 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">Verify Administrator Email</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  You are signed in as <span className="font-semibold text-slate-900">{firebaseUser.email}</span>, which requires email verification for administrator access.
+                </p>
+                {errorMsg && <StatusNotice type="error" message={errorMsg} />}
+                {infoMsg && <StatusNotice type="success" message={infoMsg} />}
+                <div className="flex flex-col gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleRefreshStatus}
+                    disabled={submitting}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0B1F3A] text-white text-sm font-medium rounded-lg hover:bg-[#132E53] transition-colors disabled:opacity-60"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Check Verification Status</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={submitting}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors"
+                  >
+                    Resend Verification Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-slate-500 hover:text-slate-800"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign out and use a different account</span>
+                  </button>
+                </div>
+              </div>
+            ) : accessDeniedReason && firebaseUser ? (
+              <div className="space-y-4">
+                <div className="w-11 h-11 rounded-lg bg-red-50 text-red-700 flex items-center justify-center">
+                  <AlertCircle className="w-5 h-5" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  {missingTeacherProfile ? 'Teacher Profile Missing' : 'Account Not Authorized'}
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">{accessDeniedReason}</p>
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
+                  Signed in as <span className="font-semibold text-slate-900">{firebaseUser.email}</span>.
+                </div>
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRefreshStatus}
+                    disabled={submitting}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-300 text-slate-800 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className={cn('w-4 h-4', submitting && 'animate-spin')} />
+                    <span>Retry Loading Dashboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0B1F3A] text-white text-sm font-medium rounded-lg hover:bg-[#132E53] transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Segmented Toggle: Sign In vs Teacher Register */}
+                {mode !== 'reset' && (
+                  <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg mb-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('login');
+                        setErrorMsg(null);
+                        setInfoMsg(null);
+                      }}
+                      className={cn(
+                        'py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer',
+                        mode === 'login'
+                          ? 'bg-white text-[#0B1F3A] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      Staff Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('register');
+                        setErrorMsg(null);
+                        setInfoMsg(null);
+                      }}
+                      className={cn(
+                        'py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer',
+                        mode === 'register'
+                          ? 'bg-white text-[#0B1F3A] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      )}
+                    >
+                      Teacher Register
+                    </button>
+                  </div>
+                )}
+
+                <div className="mb-5">
+                  <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+                    {mode === 'login'
+                      ? 'Staff Portal Sign In'
+                      : mode === 'register'
+                      ? 'Teacher Registration'
+                      : 'Reset Password'}
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-1">
+                    {mode === 'login'
+                      ? 'Sign in to access the Admin or Teacher Dashboard.'
+                      : mode === 'register'
+                      ? 'Register your teacher profile for administrator approval.'
+                      : 'Enter your registered email to receive a reset link.'}
+                  </p>
+                </div>
+
+                {errorMsg && (
+                  <div className="mb-4">
+                    <StatusNotice
+                      type="error"
+                      message={errorMsg}
+                      onDismiss={() => setErrorMsg(null)}
+                    />
+                  </div>
+                )}
+
+                {infoMsg && (
+                  <div className="mb-4">
+                    <StatusNotice
+                      type="success"
+                      message={infoMsg}
+                      onDismiss={() => setInfoMsg(null)}
+                    />
+                  </div>
+                )}
+
+                {mode === 'login' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={submitting || !isFirebaseConfigured}
+                      className="w-full flex items-center justify-center gap-3 px-4 py-2.5 bg-[#0B1F3A] text-white text-sm font-semibold rounded-lg hover:bg-[#132E53] transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Continue with Google Account</span>
+                    </button>
+
+                    <div className="relative my-5">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-slate-200" />
+                      </div>
+                      <div className="relative flex justify-center text-xs">
+                        <span className="bg-white px-3 text-slate-400">
+                          or sign in with email &amp; password
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+                  {mode === 'register' && (
+                    <>
+                      <div>
+                        <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 mb-1">
+                          Full Name *
+                        </label>
+                        <div className="relative">
+                          <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="reg-name"
+                            type="text"
+                            required
+                            value={regName}
+                            onChange={(e) => setRegName(e.target.value)}
+                            placeholder="e.g. Muhammad Tariq"
+                            className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="reg-emp" className="block text-xs font-medium text-slate-700 mb-1">
+                            Employee ID *
+                          </label>
+                          <div className="relative">
+                            <BadgeCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              id="reg-emp"
+                              type="text"
+                              required
+                              value={regEmployeeId}
+                              onChange={(e) => setRegEmployeeId(e.target.value)}
+                              placeholder="EMP-105"
+                              className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="reg-subject" className="block text-xs font-medium text-slate-700 mb-1">
+                            Subject (Optional)
+                          </label>
+                          <div className="relative">
+                            <BookOpen className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              id="reg-subject"
+                              type="text"
+                              value={regSubject}
+                              onChange={(e) => setRegSubject(e.target.value)}
+                              placeholder="Computer Science"
+                              className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 mb-1">
+                      School Email Address *
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="login-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="staff@chenab.com"
+                        autoComplete="email"
+                        className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
+                      />
+                    </div>
+                  </div>
+
+                  {mode !== 'reset' && (
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
+                          Password *
+                        </label>
+                        {mode === 'login' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMode('reset');
+                              setErrorMsg(null);
+                              setInfoMsg(null);
+                            }}
+                            className="text-xs font-medium text-[#0B1F3A] hover:underline"
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="login-password"
+                          type="password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder={mode === 'register' ? 'Minimum 6 characters' : 'Enter your password'}
+                          autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                          className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {mode === 'register' && (
+                    <div>
+                      <label htmlFor="reg-confirm" className="block text-xs font-medium text-slate-700 mb-1">
+                        Confirm Password *
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          id="reg-confirm"
+                          type="password"
+                          required
+                          value={regConfirmPassword}
+                          onChange={(e) => setRegConfirmPassword(e.target.value)}
+                          placeholder="Re-enter your password"
+                          autoComplete="new-password"
+                          className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting || !isFirebaseConfigured}
+                    className={cn(
+                      'w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 cursor-pointer',
+                      mode === 'login'
+                        ? 'bg-[#0B1F3A] text-white hover:bg-[#132E53]'
+                        : 'bg-[#0B1F3A] text-white hover:bg-[#132E53]'
+                    )}
+                  >
+                    {mode === 'login' ? (
+                      <>
+                        <span>{submitting ? 'Signing in...' : 'Sign In with Email'}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    ) : mode === 'register' ? (
+                      <>
+                        <UserPlus className="w-4 h-4" />
+                        <span>{submitting ? 'Creating Account...' : 'Register Teacher Account'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <KeyRound className="w-4 h-4" />
+                        <span>{submitting ? 'Sending...' : 'Send Password Reset Link'}</span>
+                      </>
+                    )}
+                  </button>
+
+                  {mode === 'reset' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('login');
+                        setErrorMsg(null);
+                      }}
+                      className="w-full text-center text-xs font-medium text-slate-600 hover:text-slate-900 py-1"
+                    >
+                      Back to Sign In
+                    </button>
+                  )}
+                </form>
+              </>
+            )}
+          </div>
+
+          {/* Firebase Configuration Status Drawer */}
+          <div className="mt-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowSetupHelp((v) => !v)}
+              className="w-full px-4 py-3 flex items-center justify-between text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                {isFirebaseConfigured ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-amber-600" />
+                )}
+                <span>
+                  {isFirebaseConfigured
+                    ? `Firebase Connected · ${firebaseProjectInfo.projectId}`
+                    : 'Firebase Configuration Required'}
+                </span>
+              </span>
+              {showSetupHelp ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+
+            {showSetupHelp && (
+              <div className="px-4 pb-4 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2 leading-relaxed">
+                <p>
+                  <span className="font-semibold text-slate-800">Project ID:</span>{' '}
+                  <span className="font-mono">{firebaseProjectInfo.projectId}</span>
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-800">Firestore DB:</span>{' '}
+                  <span className="font-mono">{firebaseProjectInfo.databaseId}</span>
+                </p>
+                <p className="text-slate-500">
+                  Teachers can register with Email &amp; Password or sign in via Google once approved by the school administrator.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
