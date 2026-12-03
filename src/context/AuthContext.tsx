@@ -41,6 +41,12 @@ export interface TeacherRegistrationInput {
   subject?: string;
 }
 
+export interface GoogleTeacherRegistrationInput {
+  name?: string;
+  employeeId: string;
+  subject?: string;
+}
+
 interface AuthContextValue {
   firebaseUser: User | null;
   account: UserAccount | null;
@@ -54,6 +60,7 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   registerTeacher: (input: TeacherRegistrationInput) => Promise<void>;
+  registerTeacherWithGoogle: (input: GoogleTeacherRegistrationInput) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   refreshAuthState: () => Promise<void>;
@@ -458,6 +465,123 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const registerTeacherWithGoogle = async (input: GoogleTeacherRegistrationInput) => {
+    const cleanEmpId = sanitizeField(input.employeeId, 40);
+    const cleanSubject = sanitizeField(input.subject || '', 100);
+    if (!cleanEmpId) {
+      throw new Error('Employee ID is required for teacher registration.');
+    }
+
+    isRegisteringRef.current = true;
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await signInWithPopup(auth, provider);
+      const user = cred.user;
+      const normEmail = user.email ? normalizeEmail(user.email) : '';
+
+      if (!normEmail) {
+        isRegisteringRef.current = false;
+        throw new Error('Google account did not return an email address.');
+      }
+
+      // If sole Admin or already registered/invited user signs in here, route cleanly without duplicating
+      if (normEmail === normalizeEmail(BOOTSTRAP_ADMIN_EMAIL)) {
+        isRegisteringRef.current = false;
+        await resolveUserProfile(user);
+        return;
+      }
+
+      const existingUserSnap = await getDoc(doc(db, 'users', user.uid));
+      if (existingUserSnap.exists()) {
+        isRegisteringRef.current = false;
+        await resolveUserProfile(user);
+        return;
+      }
+
+      if (user.emailVerified) {
+        const inviteSnap = await getDocs(
+          query(collection(db, 'teacherInvites'), where('email', '==', normEmail))
+        );
+        if (!inviteSnap.empty) {
+          isRegisteringRef.current = false;
+          await resolveUserProfile(user);
+          return;
+        }
+      }
+
+      const existingTeacher = await findTeacherForUser(user).catch(() => null);
+      if (existingTeacher) {
+        isRegisteringRef.current = false;
+        await resolveUserProfile(user);
+        return;
+      }
+
+      const cleanName = sanitizeField(
+        input.name?.trim() || user.displayName || 'Teacher',
+        120
+      );
+      const teacherId = generateId('tch');
+      const batch = writeBatch(db);
+
+      const userPayload: Record<string, unknown> = {
+        uid: user.uid,
+        email: normEmail,
+        displayName: cleanName,
+        role: 'teacher',
+        status: 'pending',
+        employeeId: cleanEmpId,
+        teacherId,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (user.photoURL) {
+        userPayload.photoUrl = user.photoURL.slice(0, 500);
+      }
+      batch.set(doc(db, 'users', user.uid), userPayload);
+
+      const teacherPayload: Record<string, unknown> = {
+        id: teacherId,
+        uid: user.uid,
+        name: cleanName,
+        email: normEmail,
+        employeeId: cleanEmpId,
+        assignedClassIds: [],
+        assignedSectionIds: [],
+        status: 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanSubject) {
+        teacherPayload.subject = cleanSubject;
+      }
+      if (user.photoURL) {
+        teacherPayload.photoUrl = user.photoURL.slice(0, 500);
+      }
+      batch.set(doc(db, 'teachers', teacherId), teacherPayload);
+
+      const dirPayload: Record<string, unknown> = {
+        id: teacherId,
+        uid: user.uid,
+        name: cleanName,
+        employeeId: cleanEmpId,
+        status: 'pending',
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanSubject) {
+        dirPayload.subject = cleanSubject;
+      }
+      batch.set(doc(db, 'teacherDirectory', teacherId), dirPayload);
+
+      await batch.commit();
+      isRegisteringRef.current = false;
+      await resolveUserProfile(user);
+    } catch (err) {
+      isRegisteringRef.current = false;
+      throw err;
+    }
+  };
+
   const requestPasswordReset = async (email: string) => {
     await sendPasswordResetEmail(auth, normalizeEmail(email));
   };
@@ -501,6 +625,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         signInWithEmail,
         registerTeacher,
+        registerTeacherWithGoogle,
         requestPasswordReset,
         resendVerificationEmail,
         refreshAuthState,

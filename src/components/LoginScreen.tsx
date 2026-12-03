@@ -39,6 +39,7 @@ export function LoginScreen() {
     signInWithGoogle,
     signInWithEmail,
     registerTeacher,
+    registerTeacherWithGoogle,
     requestPasswordReset,
     resendVerificationEmail,
     refreshAuthState,
@@ -57,6 +58,7 @@ export function LoginScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [unauthorizedHost, setUnauthorizedHost] = useState<string | null>(null);
+  const [emailProviderDisabled, setEmailProviderDisabled] = useState(false);
   const [copiedHost, setCopiedHost] = useState(false);
   const [showSetupHelp, setShowSetupHelp] = useState(!isFirebaseConfigured);
   const [crestFailed, setCrestFailed] = useState(false);
@@ -72,38 +74,70 @@ export function LoginScreen() {
     }
   };
 
+  const handleGoogleAuthError = (err: unknown) => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
+
+    if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+      const host =
+        typeof window !== 'undefined' ? window.location.hostname : 'your-deployed-domain';
+      setUnauthorizedHost(host);
+      setErrorMsg(
+        `Domain "${host}" is not authorized in Firebase Authentication yet. Add this domain to Firebase Console -> Authentication -> Settings -> Authorized domains.`
+      );
+    } else if (
+      code === 'auth/popup-closed-by-user' ||
+      msg.includes('popup-closed-by-user') ||
+      code === 'auth/cancelled-popup-request'
+    ) {
+      setErrorMsg('Sign-in window was closed before completing login.');
+    } else if (code === 'auth/popup-blocked' || msg.includes('auth/popup-blocked')) {
+      setErrorMsg('Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.');
+    } else {
+      setErrorMsg(msg);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
     setUnauthorizedHost(null);
+    setEmailProviderDisabled(false);
     setSubmitting(true);
     try {
       await signInWithGoogle();
     } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
+      handleGoogleAuthError(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-      if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
-        const host =
-          typeof window !== 'undefined' ? window.location.hostname : 'your-deployed-domain';
-        setUnauthorizedHost(host);
-        setErrorMsg(
-          `Domain "${host}" is not authorized in Firebase Authentication yet. Add this domain to Firebase Console -> Authentication -> Settings -> Authorized domains.`
-        );
-      } else if (
-        code === 'auth/popup-closed-by-user' ||
-        msg.includes('popup-closed-by-user') ||
-        code === 'auth/cancelled-popup-request'
-      ) {
-        setErrorMsg('Sign-in window was closed before completing login.');
-      } else if (code === 'auth/popup-blocked' || msg.includes('auth/popup-blocked')) {
-        setErrorMsg('Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.');
-      } else {
-        setErrorMsg(msg);
-      }
+  const handleGoogleTeacherRegister = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setUnauthorizedHost(null);
+    setEmailProviderDisabled(false);
+
+    if (!regName.trim() || !regEmployeeId.trim()) {
+      setErrorMsg(
+        'Please enter your Full Name and Employee ID above, then click Register with Google Account.'
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await registerTeacherWithGoogle({
+        name: regName.trim(),
+        employeeId: regEmployeeId.trim(),
+        subject: regSubject.trim(),
+      });
+    } catch (err) {
+      handleGoogleAuthError(err);
     } finally {
       setSubmitting(false);
     }
@@ -113,6 +147,8 @@ export function LoginScreen() {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setUnauthorizedHost(null);
+    setEmailProviderDisabled(false);
 
     if (!email.trim()) {
       setErrorMsg('Please enter your school email address.');
@@ -157,19 +193,27 @@ export function LoginScreen() {
         await signInWithEmail(email, password);
       }
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
       const msg = err instanceof Error ? err.message : 'Authentication failed.';
-      if (msg.includes('auth/operation-not-allowed')) {
+      if (code === 'auth/operation-not-allowed' || msg.includes('auth/operation-not-allowed')) {
+        setEmailProviderDisabled(true);
         setErrorMsg(
-          'Email/Password sign-in is not yet enabled in Firebase Console. Enable Email/Password under Firebase Console -> Authentication -> Sign-in method.'
+          'Email/Password sign-in is disabled in Firebase Console. Use "Google Account" below immediately, or enable Email/Password in Firebase Console.'
         );
       } else if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/user-not-found' ||
         msg.includes('auth/invalid-credential') ||
         msg.includes('auth/wrong-password') ||
         msg.includes('auth/user-not-found')
       ) {
         setErrorMsg('Invalid email or password. Please verify your credentials or reset your password.');
-      } else if (msg.includes('auth/email-already-in-use')) {
-        setErrorMsg('An account with this email already exists. Please switch to Sign In.');
+      } else if (code === 'auth/email-already-in-use' || msg.includes('auth/email-already-in-use')) {
+        setErrorMsg('An account with this email already exists. Please switch to Staff Sign In.');
       } else {
         setErrorMsg(msg);
       }
@@ -425,6 +469,8 @@ export function LoginScreen() {
                         setMode('login');
                         setErrorMsg(null);
                         setInfoMsg(null);
+                        setUnauthorizedHost(null);
+                        setEmailProviderDisabled(false);
                       }}
                       className={cn(
                         'py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer',
@@ -441,6 +487,8 @@ export function LoginScreen() {
                         setMode('register');
                         setErrorMsg(null);
                         setInfoMsg(null);
+                        setUnauthorizedHost(null);
+                        setEmailProviderDisabled(false);
                       }}
                       className={cn(
                         'py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer',
@@ -479,8 +527,38 @@ export function LoginScreen() {
                       onDismiss={() => {
                         setErrorMsg(null);
                         setUnauthorizedHost(null);
+                        setEmailProviderDisabled(false);
                       }}
                     />
+                    {emailProviderDisabled && (
+                      <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-950 space-y-2.5">
+                        <div className="font-semibold">
+                          2 ways to fix this right now:
+                        </div>
+                        <ul className="list-disc list-inside space-y-1 text-amber-900">
+                          <li>
+                            <span className="font-semibold">Fastest (Recommended):</span>{' '}
+                            {mode === 'register'
+                              ? 'Enter your Full Name & Employee ID below and click "Register with Google Account".'
+                              : 'Click "Continue with Google Account" above to sign in immediately.'}
+                          </li>
+                          <li>
+                            <span className="font-semibold">Enable Password Login:</span> Open Firebase Console → <span className="font-semibold">Authentication → Sign-in method → Email/Password → Enable → Save</span>.
+                          </li>
+                        </ul>
+                        <div className="flex flex-wrap gap-2">
+                          <a
+                            href={`https://console.firebase.google.com/project/${firebaseProjectInfo.projectId}/authentication/providers`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0B1F3A] text-white text-xs font-semibold rounded-md hover:bg-[#132E53]"
+                          >
+                            <span>Enable Email/Password in Firebase</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
                     {unauthorizedHost && (
                       <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-950 space-y-2.5">
                         <div className="font-semibold">
@@ -617,6 +695,29 @@ export function LoginScreen() {
                               className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A]"
                             />
                           </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={handleGoogleTeacherRegister}
+                          disabled={submitting || !isFirebaseConfigured}
+                          className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800 transition-colors disabled:opacity-60 cursor-pointer"
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>Register with Google Account (Instant)</span>
+                        </button>
+                      </div>
+
+                      <div className="relative my-2">
+                        <div className="absolute inset-0 flex items-center">
+                          <div className="w-full border-t border-slate-200" />
+                        </div>
+                        <div className="relative flex justify-center text-xs">
+                          <span className="bg-white px-3 text-slate-400">
+                            or register with email &amp; password
+                          </span>
                         </div>
                       </div>
                     </>

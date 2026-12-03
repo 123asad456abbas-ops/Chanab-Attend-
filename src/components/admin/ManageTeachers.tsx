@@ -5,6 +5,7 @@ import {
   Clock,
   Copy,
   Edit2,
+  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
@@ -19,6 +20,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SchoolDataState } from '../../hooks/useSchoolData';
 import {
   BOOTSTRAP_ADMIN_EMAIL,
+  firebaseProjectInfo,
   provisionTeacherAuthAccount,
   sendTeacherSignInResetEmail,
 } from '../../lib/firebase';
@@ -904,6 +906,24 @@ export function ManageTeachers({
                 type={credentialsModal.firebaseStatusType}
                 message={credentialsModal.firebaseStatusText}
               />
+
+              {credentialsModal.firebaseStatusType === 'warning' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-950">
+                  <span>
+                    Want teachers to sign in with Email &amp; Password too? Enable{' '}
+                    <span className="font-semibold">Email/Password</span> in Firebase Console:
+                  </span>
+                  <a
+                    href={`https://console.firebase.google.com/project/${firebaseProjectInfo.projectId}/authentication/providers`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#0B1F3A] text-white font-semibold rounded-md hover:bg-[#132E53]"
+                  >
+                    <span>Enable Email/Password</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
