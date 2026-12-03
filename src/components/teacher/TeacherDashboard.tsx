@@ -340,22 +340,22 @@ export function TeacherDashboard({
   return (
     <div className="space-y-6">
       {/* Page Intro & Live Period Summary Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-br from-white via-white to-[#F2F8FF] border border-[#D6E8FF] rounded-[22px] shadow-card-blue p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+          <h1 className="text-lg sm:text-xl font-bold font-display text-[#0F172A]">
             Mark Student Attendance
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
             {nowInfo.displayDate} · Assigned Sections:{' '}
             {data.sections.length > 0
               ? data.sections.map((s) => `${s.className} (${s.name})`).join(', ')
               : 'None assigned yet'}
           </p>
         </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+          <div className="flex flex-wrap items-center gap-4 text-xs border-t md:border-t-0 pt-3 md:pt-0 border-[#E6F0FD]">
             <div>
-              <span className="text-slate-400 block">Current Period</span>
-              <span className="font-semibold text-slate-900">
+              <span className="text-[#64748B] block">Current Period</span>
+              <span className="font-semibold text-[#0F172A]">
                 {livePeriodState.currentSlot
                   ? `${livePeriodState.currentSlot.name} (${formatTime12h(
                       livePeriodState.currentSlot.startTime
@@ -363,9 +363,9 @@ export function TeacherDashboard({
                   : 'Outside Active Period'}
               </span>
             </div>
-            <div className="pl-4 border-l border-slate-200">
-              <span className="text-slate-400 block">Upcoming</span>
-              <span className="font-semibold text-slate-900">
+            <div className="pl-4 border-l border-[#D6E8FF]">
+              <span className="text-[#64748B] block">Upcoming</span>
+              <span className="font-semibold text-[#0F172A]">
                 {livePeriodState.nextSlot ? livePeriodState.nextSlot.name : 'End of Day'}
               </span>
             </div>
@@ -376,32 +376,34 @@ export function TeacherDashboard({
         {(activeAnnouncements.length > 0 || upcomingHolidays.length > 0) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {activeAnnouncements.length > 0 && (
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#0B1F3A]">
+              <div className="bg-white border border-[#D6E8FF] rounded-[20px] shadow-card-blue p-4 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0369A1]">
                   <Megaphone className="w-4 h-4" />
                   <span>School Announcements</span>
                 </div>
                 {activeAnnouncements.slice(0, 2).map((a) => (
-                  <div key={a.id} className="text-xs text-slate-700 pt-1 border-t border-slate-100">
-                    <span className="font-semibold text-slate-900">{a.title}:</span> {a.message}
+                  <div key={a.id} className="text-xs text-slate-700 pt-1.5 border-t border-[#EFF6FF]">
+                    <span className="font-semibold text-[#0F172A]">{a.title}:</span> {a.message}
                   </div>
                 ))}
               </div>
             )}
 
             {upcomingHolidays.length > 0 && (
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#0B1F3A]">
+              <div className="bg-white border border-[#D6E8FF] rounded-[20px] shadow-card-blue p-4 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0369A1]">
                   <CalendarDays className="w-4 h-4" />
                   <span>Declared Holidays</span>
                 </div>
                 {upcomingHolidays.map((h) => (
                   <div
                     key={h.id}
-                    className="text-xs text-slate-700 pt-1 border-t border-slate-100 flex items-center justify-between gap-2"
+                    className="text-xs text-slate-700 pt-1.5 border-t border-[#EFF6FF] flex items-center justify-between gap-2"
                   >
-                    <span className="font-semibold text-slate-900">{h.title}</span>
-                    <span className="font-mono tabular-nums text-slate-500">{h.date}</span>
+                    <span className="font-semibold text-[#0F172A]">{h.title}</span>
+                    <span className="font-mono tabular-nums text-[#0369A1] bg-[#EFF6FF] px-2 py-0.5 rounded-md">
+                      {h.date}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -421,15 +423,15 @@ export function TeacherDashboard({
             ) : (
               <>
                 {/* Class, Date & Session Controls */}
-                <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                <div className="bg-white border border-[#D6E8FF] rounded-[22px] shadow-card-blue p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-[#475569] mb-1">
                       Assigned Class &amp; Section
                     </label>
                     <select
                       value={selectedSectionId}
                       onChange={(e) => setSelectedSectionId(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg focus:outline-none focus:border-[#0B1F3A]"
+                      className="w-full px-3 py-2 text-sm font-medium bg-[#F4F9FF] border border-[#D6E8FF] rounded-xl focus:outline-none focus:bg-white focus:border-[#0284C7]"
                     >
                       {data.sections.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -440,25 +442,25 @@ export function TeacherDashboard({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-[#475569] mb-1">
                       Attendance Date
                     </label>
                     <input
                       type="date"
                       value={selectedDate}
                       onChange={(e) => setSelectedDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#0B1F3A]"
+                      className="w-full px-3 py-2 text-sm bg-[#F4F9FF] border border-[#D6E8FF] rounded-xl focus:outline-none focus:bg-white focus:border-[#0284C7]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-[#475569] mb-1">
                       Register Session
                     </label>
                     <select
                       value={sessionId}
                       onChange={(e) => setSessionId(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#0B1F3A]"
+                      className="w-full px-3 py-2 text-sm bg-[#F4F9FF] border border-[#D6E8FF] rounded-xl focus:outline-none focus:bg-white focus:border-[#0284C7]"
                     >
                       <option value="daily">Daily Morning Register</option>
                       {livePeriodState.todaySlots
@@ -472,17 +474,17 @@ export function TeacherDashboard({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-[#475569] mb-1">
                       Search Student
                     </label>
                     <div className="relative">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#0284C7]/70 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="search"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
                         placeholder="Name or Roll No..."
-                        className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#0B1F3A]"
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-[#F4F9FF] border border-[#D6E8FF] rounded-xl focus:outline-none focus:bg-white focus:border-[#0284C7]"
                       />
                     </div>
                   </div>
@@ -539,16 +541,16 @@ export function TeacherDashboard({
                 )}
 
                 {/* Live Summary + Bulk Controls */}
-                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+                <div className="bg-white border border-[#D6E8FF] rounded-[22px] shadow-card-blue p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-                      <span className="text-slate-600">
-                        Total: <strong className="font-mono tabular-nums text-slate-900">{summary.total}</strong>
+                      <span className="text-[#64748B]">
+                        Total: <strong className="font-mono tabular-nums text-[#0F172A]">{summary.total}</strong>
                       </span>
                       <span className="text-emerald-700">
                         Present: <strong className="font-mono tabular-nums">{summary.present}</strong>
                       </span>
-                      <span className="text-red-700">
+                      <span className="text-rose-700">
                         Absent: <strong className="font-mono tabular-nums">{summary.absent}</strong>
                       </span>
                       <span className="text-amber-700">
@@ -558,7 +560,7 @@ export function TeacherDashboard({
                         Late: <strong className="font-mono tabular-nums">{summary.late}</strong>
                       </span>
                       {summary.unmarked > 0 && (
-                        <span className="text-slate-500">
+                        <span className="text-[#64748B]">
                           Unmarked: <strong className="font-mono tabular-nums">{summary.unmarked}</strong>
                         </span>
                       )}
@@ -571,13 +573,13 @@ export function TeacherDashboard({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[#EFF6FF]">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         disabled={holidayCheck.closed || sectionStudents.length === 0}
                         onClick={() => handleMarkAll('present')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
                         <span>Mark All Present</span>
@@ -587,7 +589,7 @@ export function TeacherDashboard({
                         type="button"
                         disabled={holidayCheck.closed || sectionStudents.length === 0}
                         onClick={() => handleMarkAll('absent')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-red-50 text-red-800 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 rounded-xl hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         <span>Mark All Absent</span>
@@ -597,7 +599,7 @@ export function TeacherDashboard({
                         type="button"
                         disabled={undoStack.length === 0 || holidayCheck.closed}
                         onClick={handleUndo}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white text-slate-700 border border-[#D6E8FF] rounded-xl hover:bg-[#F4F9FF] disabled:opacity-40 cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Undo Last Change</span>
@@ -606,7 +608,7 @@ export function TeacherDashboard({
                       <button
                         type="button"
                         onClick={() => setAddStudentOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-100 text-[#0B1F3A] border border-slate-200 rounded-lg hover:bg-slate-200 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#EFF6FF] text-[#0369A1] border border-[#CFE4FF] rounded-xl hover:bg-[#E0F2FE] cursor-pointer"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>Add Student</span>
@@ -617,7 +619,7 @@ export function TeacherDashboard({
                       type="button"
                       disabled={holidayCheck.closed || saving || summary.total === 0}
                       onClick={handleRequestSave}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0B1F3A] text-white text-sm font-semibold rounded-lg hover:bg-[#132E53] disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0369A1] text-white text-sm font-semibold rounded-xl hover:bg-[#075985] disabled:opacity-50 cursor-pointer shadow-xs transition-colors"
                     >
                       <Save className="w-4 h-4" />
                       <span>
@@ -644,7 +646,7 @@ export function TeacherDashboard({
                     onAction={studentSearch.trim() ? undefined : () => setAddStudentOpen(true)}
                   />
                 ) : (
-                  <div className="space-y-2.5 md:space-y-0 md:bg-white md:border md:border-slate-200 md:rounded-xl md:overflow-hidden md:divide-y md:divide-slate-100">
+                  <div className="space-y-3 md:space-y-0 md:bg-white md:border md:border-[#D6E8FF] md:rounded-[22px] md:shadow-card-blue md:overflow-hidden md:divide-y md:divide-[#EFF6FF]">
                     {sectionStudents.map((st) => {
                       const currentStatus = draftStatuses[st.id];
                       const isSavedInDb = Boolean(existingRecordsMap[st.id]);
@@ -652,17 +654,17 @@ export function TeacherDashboard({
                       return (
                         <div
                           key={st.id}
-                          className="bg-white border border-slate-200 md:border-0 rounded-xl md:rounded-none p-4 md:px-5 md:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                          className="bg-white border border-[#D6E8FF] md:border-0 rounded-[20px] md:rounded-none shadow-card-blue md:shadow-none p-4 md:px-5 md:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-11 h-11 md:w-10 md:h-10 rounded-lg bg-slate-100 text-[#0B1F3A] font-mono tabular-nums font-bold text-sm flex items-center justify-center shrink-0">
+                            <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] text-[#0369A1] font-mono tabular-nums font-bold text-sm flex items-center justify-center shrink-0">
                               {st.rollNumber}
                             </div>
                             <div className="min-w-0">
-                              <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                              <div className="text-sm sm:text-base font-bold text-[#0F172A] truncate">
                                 {st.fullName}
                               </div>
-                              <div className="text-xs text-slate-500 flex items-center gap-2">
+                              <div className="text-xs text-[#64748B] flex items-center gap-2">
                                 {st.fatherName && <span className="truncate">{st.fatherName}</span>}
                                 {isSavedInDb && (
                                   <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
@@ -685,7 +687,7 @@ export function TeacherDashboard({
                                   disabled={rowDisabled}
                                   onClick={() => handleSetStatus(st.id, btn.value)}
                                   className={cn(
-                                    'min-h-[44px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap',
+                                    'min-h-[44px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap',
                                     active ? btn.activeClass : btn.idleClass
                                   )}
                                 >

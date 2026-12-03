@@ -136,11 +136,11 @@ export function AdminLayout({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-gradient-to-b from-[#F4F9FF] via-[#EDF5FF] to-[#E5F0FF] flex overflow-x-hidden">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -148,7 +148,7 @@ export function AdminLayout({
       {/* Left Sidebar Navigation */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 bg-[#0B1F3A] text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 shrink-0',
+          'fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#0B1F3A] to-[#0F2B52] text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 shrink-0 shadow-xl lg:shadow-none',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -160,10 +160,10 @@ export function AdminLayout({
                 alt="Chenab Attend"
                 referrerPolicy="no-referrer"
                 onError={() => setCrestFailed(true)}
-                className="w-8 h-8 rounded-md bg-white p-0.5 object-cover shrink-0"
+                className="w-8 h-8 rounded-lg bg-white p-0.5 object-cover shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-md bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-white text-[#0B1F3A] flex items-center justify-center font-bold text-xs shrink-0">
                 CA
               </div>
             )}
@@ -174,7 +174,7 @@ export function AdminLayout({
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1.5 text-slate-300 hover:text-white rounded-md"
+            className="lg:hidden p-1.5 text-slate-300 hover:text-white rounded-lg"
             aria-label="Close navigation menu"
           >
             <X className="w-5 h-5" />
@@ -197,9 +197,9 @@ export function AdminLayout({
                 type="button"
                 onClick={() => handleNavClick(item.id)}
                 className={cn(
-                  'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left cursor-pointer',
+                  'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left cursor-pointer',
                   isActive
-                    ? 'bg-white text-[#0B1F3A]'
+                    ? 'bg-[#EFF6FF] text-[#0B1F3A] font-semibold shadow-xs'
                     : 'text-slate-200 hover:bg-white/10 hover:text-white'
                 )}
               >
@@ -238,23 +238,33 @@ export function AdminLayout({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="relative flex-1 min-w-0 flex flex-col">
+        {/* Decorative ambient sky glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-[#38BDF8]/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-20 -left-20 w-72 h-72 rounded-full bg-[#0284C7]/10 blur-3xl"
+        />
+
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-[#D6E8FF] px-4 sm:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 -ml-1 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100"
+              className="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl bg-[#EFF6FF] hover:bg-[#E0F2FE] active:scale-95 text-[#0284C7] border border-[#CFE4FF] flex items-center justify-center transition-all shrink-0 cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <div className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <div className="text-[16px] sm:text-[17px] font-bold font-display text-[#0F172A] tracking-tight truncate">
                 {activeNav.label}
               </div>
-              <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+              <div className="hidden sm:flex items-center gap-2 text-xs text-[#64748B]">
                 <span>{data.settings.schoolName}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{nowInfo.displayDate}</span>
@@ -264,7 +274,7 @@ export function AdminLayout({
 
           {/* Global Search */}
           <div className="relative flex-1 max-w-md hidden md:block">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#0284C7]/70 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={searchTerm}
@@ -272,10 +282,10 @@ export function AdminLayout({
               onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search student, roll no, teacher, section..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#0B1F3A]"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-[#F4F9FF] border border-[#D6E8FF] rounded-xl focus:outline-none focus:bg-white focus:border-[#0284C7] text-[#0F172A] placeholder:text-[#64748B]"
             />
             {searchFocused && searchResults.length > 0 && (
-              <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100 overflow-hidden z-50">
+              <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#D6E8FF] rounded-2xl shadow-card-blue divide-y divide-[#EFF6FF] overflow-hidden z-50">
                 {searchResults.map((res, idx) => (
                   <button
                     key={idx}
@@ -284,13 +294,13 @@ export function AdminLayout({
                       onQuickSearchSelect({ tab: res.tab, query: res.query });
                       setSearchTerm('');
                     }}
-                    className="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3"
+                    className="w-full px-4 py-2.5 text-left hover:bg-[#F4F9FF] flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-900 truncate">{res.title}</div>
-                      <div className="text-xs text-slate-500 truncate">{res.subtitle}</div>
+                      <div className="text-sm font-medium text-[#0F172A] truncate">{res.title}</div>
+                      <div className="text-xs text-[#64748B] truncate">{res.subtitle}</div>
                     </div>
-                    <span className="text-xs font-medium text-slate-400 shrink-0">{res.type}</span>
+                    <span className="text-xs font-semibold text-[#0284C7] shrink-0">{res.type}</span>
                   </button>
                 ))}
               </div>
@@ -298,15 +308,15 @@ export function AdminLayout({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden xl:flex items-center gap-2 text-xs text-slate-600 font-mono tabular-nums">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+            <div className="hidden xl:flex items-center gap-2 text-xs text-[#64748B] font-mono tabular-nums">
+              <Calendar className="w-3.5 h-3.5 text-[#0284C7]" />
               <span>{nowInfo.dateStr}</span>
             </div>
             <PWAInstallButton variant="header" />
             <button
               type="button"
               onClick={signOut}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0369A1] bg-[#EFF6FF] border border-[#CFE4FF] rounded-xl hover:bg-[#E0F2FE] whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -315,7 +325,7 @@ export function AdminLayout({
         </header>
 
         {isOffline && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex items-center gap-2 text-xs font-medium text-amber-900">
+          <div className="relative z-10 bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex items-center gap-2 text-xs font-medium text-amber-900">
             <WifiOff className="w-4 h-4 shrink-0" />
             <span>
               You appear to be offline. Changes will fail or remain unsaved until your internet connection is restored.
@@ -324,28 +334,28 @@ export function AdminLayout({
         )}
 
         {sessionWarningSeconds !== null && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-amber-950">
+          <div className="relative z-10 bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-amber-950">
             <span>
               For security, your inactive session will automatically sign out in {sessionWarningSeconds}s.
             </span>
             <button
               type="button"
               onClick={keepSessionAlive}
-              className="px-3 py-1 bg-[#0B1F3A] text-white font-semibold rounded-md hover:bg-[#132E53] shrink-0 cursor-pointer"
+              className="px-3 py-1 bg-[#0369A1] text-white font-semibold rounded-lg hover:bg-[#075985] shrink-0 cursor-pointer"
             >
               Stay Signed In
             </button>
           </div>
         )}
 
-        <main className="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-[1440px] w-full mx-auto">
+        <main className="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
 
         {/* Mobile Standalone Bottom Navigation */}
         <nav
           aria-label="Mobile quick navigation"
-          className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1"
+          className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-lg border-t border-[#D6E8FF] shadow-nav-up px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1.5"
         >
           {(
             [
@@ -363,11 +373,13 @@ export function AdminLayout({
                 type="button"
                 onClick={() => handleNavClick(item.id)}
                 className={cn(
-                  'min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer',
-                  active ? 'text-[#0B1F3A] font-bold bg-slate-100' : 'text-slate-500 hover:text-slate-900'
+                  'min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] transition-all cursor-pointer border',
+                  active
+                    ? 'bg-gradient-to-b from-[#E0F2FE] to-[#D0EBFF] text-[#0369A1] border-[#BAE0FF] font-bold shadow-xs'
+                    : 'text-[#64748B] hover:text-[#0284C7] hover:bg-[#F0F7FF] border-transparent font-semibold'
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-[18px] h-[18px]" />
                 <span className="truncate max-w-full px-0.5">{item.label}</span>
               </button>
             );
@@ -375,9 +387,9 @@ export function AdminLayout({
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+            className="min-h-[46px] flex flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold text-[#64748B] hover:text-[#0284C7] hover:bg-[#F0F7FF] border border-transparent transition-all cursor-pointer"
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-[18px] h-[18px]" />
             <span>More</span>
           </button>
         </nav>

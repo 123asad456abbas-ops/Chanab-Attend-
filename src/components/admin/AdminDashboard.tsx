@@ -1,5 +1,17 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, CalendarDays, Megaphone } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  CalendarDays,
+  Check,
+  Clock,
+  Megaphone,
+  TrendingUp,
+  UserCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { SchoolDataState } from '../../hooks/useSchoolData';
 import { getTimeInTimezone, isDateClosedOrHoliday } from '../../lib/utils';
 import { AdminTab } from './AdminLayout';
@@ -108,7 +120,7 @@ export function AdminDashboard({
     <div className="space-y-6">
       {/* Pending Teacher Approvals Callout */}
       {data.pendingTeachersCount > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-amber-50/95 border border-amber-200 rounded-[20px] shadow-card-blue p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-sm text-amber-950">
             <span className="font-bold">
               {data.pendingTeachersCount} pending teacher registration(s)
@@ -118,7 +130,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => onNavigate('teachers')}
-            className="px-3.5 py-2 bg-[#0B1F3A] text-white text-xs font-semibold rounded-lg hover:bg-[#132E53] whitespace-nowrap self-start sm:self-center"
+            className="px-4 py-2 bg-[#0369A1] text-white text-xs font-semibold rounded-xl hover:bg-[#075985] whitespace-nowrap self-start sm:self-center cursor-pointer transition-colors"
           >
             Review Applications
           </button>
@@ -127,9 +139,9 @@ export function AdminDashboard({
 
       {/* Today's Closure / Holiday Alert */}
       {todayHolidayStatus.closed && (
-        <div className="bg-slate-900 text-white rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-gradient-to-br from-[#0B1F3A] to-[#0F3560] text-white rounded-[22px] shadow-card-blue p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <CalendarDays className="w-5 h-5 text-slate-300 mt-0.5 shrink-0" />
+            <CalendarDays className="w-5 h-5 text-sky-300 mt-0.5 shrink-0" />
             <div>
               <div className="text-sm font-semibold">
                 School Closed Today — {todayHolidayStatus.reason}
@@ -142,7 +154,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => onNavigate('holidays')}
-            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-xs font-medium rounded-lg whitespace-nowrap self-start sm:self-center"
+            className="px-4 py-2 bg-white/15 hover:bg-white/25 text-xs font-semibold rounded-xl whitespace-nowrap self-start sm:self-center cursor-pointer transition-colors"
           >
             Manage Holidays
           </button>
@@ -150,89 +162,165 @@ export function AdminDashboard({
       )}
 
       {/* 8 KPI Statistics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Total Students</div>
-          <div className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tabular-nums font-mono">
-            {stats.totalStudents}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#F2F8FF] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Total Students
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0369A1] shrink-0">
+              <Users className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">Active enrolled</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-[#0F172A] leading-none tabular-nums">
+              {stats.totalStudents}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">Active enrolled</p>
+          </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Total Teachers</div>
-          <div className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tabular-nums font-mono">
-            {stats.totalTeachers}
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#F2F8FF] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Total Teachers
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0369A1] shrink-0">
+              <UserCheck className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">Active faculty</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-[#0F172A] leading-none tabular-nums">
+              {stats.totalTeachers}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">Active faculty</p>
+          </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Total Classes</div>
-          <div className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tabular-nums font-mono">
-            {stats.totalClasses}
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#F2F8FF] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Total Classes
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0369A1] shrink-0">
+              <BookOpen className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">{data.sections.length} total sections</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-[#0F172A] leading-none tabular-nums">
+              {stats.totalClasses}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">
+              {data.sections.length} total sections
+            </p>
+          </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Overall Attendance</div>
-          <div className="text-2xl sm:text-3xl font-bold text-[#0B1F3A] mt-2 tabular-nums font-mono">
-            {stats.overallPercentage}%
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#F2F8FF] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Overall Attendance
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0284C7] shrink-0">
+              <TrendingUp className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">Marked today ({todayStr})</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-[#0284C7] leading-none tabular-nums">
+              {stats.overallPercentage}%
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2 truncate">
+              Marked today ({todayStr})
+            </p>
+          </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Present Today</div>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-700 mt-2 tabular-nums font-mono">
-            {stats.presentToday}
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#F2FBF7] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Present Today
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+              <Check className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">
-            {stats.lateToday > 0 ? `+ ${stats.lateToday} late` : 'On time arrivals'}
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-emerald-600 leading-none tabular-nums">
+              {stats.presentToday}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">
+              {stats.lateToday > 0 ? `+ ${stats.lateToday} late` : 'On time arrivals'}
+            </p>
           </div>
-        </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Absent Today</div>
-          <div className="text-2xl sm:text-3xl font-bold text-red-700 mt-2 tabular-nums font-mono">
-            {stats.absentToday}
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#FFF5F5] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Absent Today
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+              <X className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">Unexcused absences</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-rose-600 leading-none tabular-nums">
+              {stats.absentToday}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">Unexcused absences</p>
+          </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Students on Leave</div>
-          <div className="text-2xl sm:text-3xl font-bold text-amber-700 mt-2 tabular-nums font-mono">
-            {stats.leaveToday}
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#FFF9F0] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Students on Leave
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+              <Clock className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">Approved leaves</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-amber-600 leading-none tabular-nums">
+              {stats.leaveToday}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">Approved leaves</p>
+          </div>
+        </article>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Scheduled Holidays</div>
-          <div className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tabular-nums font-mono">
-            {stats.upcomingHolidayCount}
+        <article className="metric-card bg-gradient-to-br from-white via-white to-[#F2F8FF] border border-[#D6E8FF] rounded-[22px] p-4 sm:p-5 shadow-card-blue flex flex-col justify-between min-h-[128px]">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#64748B] leading-snug">
+              Scheduled Holidays
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0369A1] shrink-0">
+              <Calendar className="w-4 h-4" />
+            </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1">Upcoming &amp; today</div>
-        </div>
+          <div className="mt-3">
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-display tracking-tight text-[#0F172A] leading-none tabular-nums">
+              {stats.upcomingHolidayCount}
+            </div>
+            <p className="text-[12px] font-medium text-[#64748B] mt-2">Upcoming &amp; today</p>
+          </div>
+        </article>
       </div>
 
       {/* Main Content Split: Class Summary Table + Holidays/Announcements */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Class-Wise Attendance Breakdown */}
-        <div className="xl:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="xl:col-span-2 bg-white border border-[#D6E8FF] rounded-[22px] shadow-card-blue overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#D6E8FF] flex items-center justify-between gap-4 bg-gradient-to-r from-white to-[#F4F9FF]">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Class Attendance Summary</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-base font-bold text-[#0F172A]">Class Attendance Summary</h2>
+              <p className="text-xs text-[#64748B] mt-0.5">
                 Live roll-call breakdown for {todayStr}
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('reports')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] hover:text-[#0284C7] hover:underline whitespace-nowrap cursor-pointer"
             >
               <span>Monthly Reports</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -241,7 +329,7 @@ export function AdminDashboard({
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
+              <thead className="bg-[#F4F9FF] text-xs font-semibold text-[#475569] border-b border-[#D6E8FF]">
                 <tr>
                   <th className="px-5 py-3">Class</th>
                   <th className="px-4 py-3 text-right">Sections</th>
@@ -252,10 +340,10 @@ export function AdminDashboard({
                   <th className="px-5 py-3 text-right">Rate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#EFF6FF]">
                 {classBreakdown.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={7} className="px-5 py-8 text-center text-sm text-[#64748B]">
                       No classes configured yet. Open Manage Classes to add classes and sections.
                     </td>
                   </tr>
@@ -264,25 +352,25 @@ export function AdminDashboard({
                     <tr
                       key={row.cls.id}
                       onClick={() => onNavigate('classes')}
-                      className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                      className="hover:bg-[#F4F9FF]/80 cursor-pointer transition-colors"
                     >
-                      <td className="px-5 py-3.5 font-semibold text-slate-900">{row.cls.name}</td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-slate-600">
+                      <td className="px-5 py-3.5 font-semibold text-[#0F172A]">{row.cls.name}</td>
+                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-[#64748B]">
                         {row.sectionCount}
                       </td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-slate-900">
+                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-[#0F172A]">
                         {row.studentCount}
                       </td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-emerald-700 font-medium">
+                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-emerald-600 font-semibold">
                         {row.present}
                       </td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-red-700 font-medium">
+                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-rose-600 font-semibold">
                         {row.absent}
                       </td>
-                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-amber-700 font-medium">
+                      <td className="px-4 py-3.5 text-right tabular-nums font-mono text-amber-600 font-semibold">
                         {row.leave}
                       </td>
-                      <td className="px-5 py-3.5 text-right tabular-nums font-mono font-semibold text-slate-900">
+                      <td className="px-5 py-3.5 text-right tabular-nums font-mono font-bold text-[#0369A1]">
                         {row.pct === null ? '—' : `${row.pct.toFixed(1)}%`}
                       </td>
                     </tr>
@@ -295,31 +383,36 @@ export function AdminDashboard({
 
         {/* Right Column: Holidays & Announcements */}
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="bg-gradient-to-br from-white via-white to-[#F4F9FF] border border-[#D6E8FF] rounded-[22px] shadow-card-blue p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-slate-900">School Holidays</h2>
+              <div className="flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0369A1]">
+                  <Calendar className="w-3.5 h-3.5" />
+                </span>
+                <h2 className="text-base font-bold text-[#0F172A]">School Holidays</h2>
+              </div>
               <button
                 type="button"
                 onClick={() => onNavigate('holidays')}
-                className="text-xs font-semibold text-[#0B1F3A] hover:underline"
+                className="text-xs font-semibold text-[#0369A1] hover:text-[#0284C7] hover:underline cursor-pointer"
               >
                 Manage
               </button>
             </div>
             {stats.upcomingHolidays.length === 0 ? (
-              <p className="text-sm text-slate-500">No upcoming holidays scheduled.</p>
+              <p className="text-sm text-[#64748B]">No upcoming holidays scheduled.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#EFF6FF]">
                 {stats.upcomingHolidays.map((h) => (
                   <div key={h.id} className="py-3 first:pt-0 last:pb-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{h.title}</span>
-                      <span className="text-xs font-mono tabular-nums text-slate-500">
+                      <span className="text-sm font-semibold text-[#0F172A]">{h.title}</span>
+                      <span className="text-xs font-mono tabular-nums text-[#0369A1] bg-[#EFF6FF] px-2 py-0.5 rounded-md">
                         {h.date}
                       </span>
                     </div>
                     {h.description && (
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{h.description}</p>
+                      <p className="text-xs text-[#64748B] mt-1 line-clamp-2">{h.description}</p>
                     )}
                   </div>
                 ))}
@@ -327,36 +420,38 @@ export function AdminDashboard({
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="bg-gradient-to-br from-white via-white to-[#F4F9FF] border border-[#D6E8FF] rounded-[22px] shadow-card-blue p-5">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-[#0B1F3A]" />
-                <h2 className="text-base font-bold text-slate-900">Published Announcements</h2>
+                <span className="w-7 h-7 rounded-lg bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-[#0369A1]">
+                  <Megaphone className="w-3.5 h-3.5" />
+                </span>
+                <h2 className="text-base font-bold text-[#0F172A]">Published Announcements</h2>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('announcements')}
-                className="text-xs font-semibold text-[#0B1F3A] hover:underline"
+                className="text-xs font-semibold text-[#0369A1] hover:text-[#0284C7] hover:underline cursor-pointer"
               >
                 Manage
               </button>
             </div>
             {data.announcements.filter((a) => a.status === 'published').length === 0 ? (
-              <p className="text-sm text-slate-500">No published school announcements.</p>
+              <p className="text-sm text-[#64748B]">No published school announcements.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#EFF6FF]">
                 {data.announcements
                   .filter((a) => a.status === 'published')
                   .slice(0, 4)
                   .map((a) => (
                     <div key={a.id} className="py-3 first:pt-0 last:pb-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-slate-900">{a.title}</span>
-                        <span className="text-xs font-medium text-slate-500 capitalize">
+                        <span className="text-sm font-semibold text-[#0F172A]">{a.title}</span>
+                        <span className="text-xs font-medium text-[#64748B] capitalize">
                           {a.priority}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 mt-1 leading-relaxed line-clamp-2">
+                      <p className="text-xs text-[#64748B] mt-1 leading-relaxed line-clamp-2">
                         {a.message}
                       </p>
                     </div>
@@ -380,10 +475,12 @@ export function AdminDashboard({
             key={item.tab}
             type="button"
             onClick={() => onNavigate(item.tab)}
-            className="px-4 py-3 bg-white border border-slate-200 rounded-xl text-left hover:border-[#0B1F3A] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+            className="metric-card px-4 py-3.5 bg-gradient-to-br from-white to-[#F4F9FF] border border-[#D6E8FF] rounded-[18px] shadow-card-blue text-left flex items-center justify-between gap-2 cursor-pointer"
           >
-            <span className="text-sm font-medium text-slate-800">{item.label}</span>
-            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-xs sm:text-sm font-semibold text-[#0F172A]">{item.label}</span>
+            <span className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#0284C7] flex items-center justify-center shrink-0">
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
           </button>
         ))}
       </div>

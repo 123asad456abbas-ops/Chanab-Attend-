@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|assets/|manifest\\.json$|sw\\.js$|workbox-[^/]+\\.js$|favicon\\.ico$|icon\\.svg$|apple-touch-icon\\.png$|pwa-[^/]+\\.png$).*)",
       "destination": "/index.html"
     }
   ],

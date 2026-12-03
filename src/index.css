@@ -4,12 +4,16 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --shadow-card-blue: 0 10px 25px -5px rgba(2, 132, 199, 0.08), 0 4px 10px -4px rgba(14, 165, 233, 0.05);
+  --shadow-card-hover: 0 16px 32px -6px rgba(2, 132, 199, 0.14), 0 6px 14px -4px rgba(14, 165, 233, 0.08);
+  --shadow-nav-up: 0 -8px 24px -4px rgba(2, 132, 199, 0.08);
 }
 
 @layer base {
   html,
   body {
     overscroll-behavior-y: contain;
+    background-color: #EFF6FF;
   }
 
   html {
@@ -23,6 +27,45 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #F0F7FF;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #BAE0FF;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #7CC4FA;
+  }
+}
+
+@layer components {
+  .metric-card {
+    transition:
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.22s ease,
+      border-color 0.22s ease;
+  }
+
+  @media (hover: hover) {
+    .metric-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-card-hover);
+      border-color: #93C5FD;
+    }
+  }
+
+  .metric-card:active {
+    transform: scale(0.985);
   }
 }
 
